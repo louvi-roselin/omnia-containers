@@ -81,12 +81,15 @@ Setup validates the value before it changes the OIM. Use a global unicast or uni
 | Rule | Behavior |
 |---|---|
 | Syntax | The value must be a valid IPv6 address. |
-| Rejected addresses | Setup rejects link-local, loopback, multicast, unspecified, IPv4-mapped, and reserved addresses. |
+| Accepted ranges | Setup accepts only global unicast addresses (`2000::/3`) and unique-local addresses (`fc00::/7`). |
+| Rejected addresses | Setup rejects link-local, loopback, multicast, unspecified, and IPv4-mapped addresses. Setup also rejects every other range, including site-local addresses (`fec0::/10`) and reserved blocks, as outside the accepted ranges. |
 | Canonical form | Omnia converts the value to the compressed, lowercase form (RFC 5952) and exports that form. |
 | Interface | The address must be assigned to the interface that holds `SYSTEM_ADMIN_NIC_IPV4`. |
 | Subnet overlap | The /64 network of the address must not overlap the Podman IPv6 subnet `fd00:88::/64`. |
 
 Each error names `SYSTEM_ADMIN_NIC_IPV6` and the value. For the messages and fixes, see [Set up the OIM](../../HowTo/main/setup_oim.md#troubleshooting).
+
+The overlap check compares only the /64 network of the admin IPv6 address with `fd00:88::/64`. Setup does not check containing prefixes, the prefixes in `network_spec.yml`, InfiniBand prefixes, OIM routes, or an IPv6 subnet that you configured on the Podman network. Before you confirm the Podman prompt, verify that `fd00:88::/64` does not conflict with any of these.
 
 ### OIM name
 
@@ -104,20 +107,52 @@ Setup writes managed lines to `/etc/hosts` so that the OIM resolves its own name
 Setup writes the IPv6 line only when `SYSTEM_ADMIN_NIC_IPV6` is set. The following rules apply:
 
 - Setup removes every line that contains the marker and writes the managed lines again. A rerun does not duplicate them, and removing the IPv6 value removes the IPv6 line.
-- Setup keeps an unmarked line that maps the OIM name to the declared IPv4 or IPv6 address. Setup does not add the matching managed line.
-- Setup stops when an unmarked line maps the OIM name to any other address. The error names each line, and setup does not change `/etc/hosts`.
+- Setup keeps an unmarked line when its address equals a declared address and the OIM name is the first name on the line. Setup compares IPv6 addresses in canonical form, so `FD00::150` equals `fd00::150`. A missing or extra short-hostname alias is accepted. Setup then adds a managed line only for a declared address that no such line covers.
+- Setup stops when an unmarked line maps the OIM name to an address that you did not declare. Setup also stops when a declared address lists the OIM name only as a later alias, for example `172.16.107.254 gateway oim.omnia.cluster`, and when two unmarked lines disagree. The error names each line, and setup does not change `/etc/hosts`.
+- Setup adds and removes only the marked lines and never rewrites a line that you wrote.
+
+The managed lines serve clients on the OIM only. Nodes resolve the OIM name through the cluster DNS.
 
 ### Podman IPv6 subnet
 
-The OIM uses the fixed Podman IPv6 subnet `fd00:88::/64`. No setting changes it. When `SYSTEM_ADMIN_NIC_IPV6` is set and the default Podman network has no IPv6, setup asks `Enable IPv6 on the default Podman network? [y/N]`.
+The OIM uses the fixed Podman IPv6 subnet `fd00:88::/64`. No setting changes it. When `SYSTEM_ADMIN_NIC_IPV6` is set and the default Podman network has no IPv6 subnet, setup asks `Enable IPv6 on the default Podman network? [y/N]`.
 
-Enter `y` to add the subnet to `/etc/containers/networks/podman.json`. Setup keeps the IPv4 subnet, enables IPv6 on the network, and creates the file when it does not exist. Any other answer, or no input, skips the change. The setup summary then shows `Podman IPv6: not enabled (operator declined)`.
+Before the prompt, setup warns about the following effects:
 
-Setup does not remove the subnet when you remove the IPv6 value. Remove it manually. For more information, see [Enable or disable dual-stack](../../HowTo/main/configure_environment.md#enable-or-disable-dual-stack-optional).
+- Enabling IPv6 on the container network enables global IPv6 forwarding (`net.ipv6.conf.all.forwarding=1`) on the OIM.
+- Router Advertisement acceptance on the OIM interfaces changes. This change can drop an IPv6 default route that the OIM learned from a Router Advertisement.
+- Omnia does not verify routes or firewall rules. Check them yourself.
+- Existing containers must be redeployed before they receive IPv6.
+
+Setup does not start a Router Advertisement service.
+
+The following table lists the outcome for each situation:
+
+| Situation | Outcome |
+|---|---|
+| You enter `y` on a terminal | Setup adds the subnet to `/etc/containers/networks/podman.json`, keeps the IPv4 subnet, and enables IPv6 on the network. Setup creates the file when it does not exist. |
+| You enter any other answer | Setup does not change the network and continues. |
+| Standard input is closed or is not a terminal | Setup counts this as a skip, never as consent. Setup does not change the network and continues. |
+| The network already has an IPv6 subnet | Setup accepts the subnet as it is, whoever added it. Setup does not prompt, change, replace, remove, or check the subnet for overlap. |
+| The network has the `ipv6_enabled` flag but no IPv6 subnet | Setup treats the network as not enabled and prompts. |
+
+When setup does not change the network, the summary shows the following line. The text in parentheses is `operator declined` or `non-interactive run`:
+
+```text
+Podman IPv6: IPv6 is declared but the Podman network was not changed (operator declined); containers will not be reachable over IPv6 until the operator confirms enablement
+```
+
+After you confirm the prompt, redeploy the containers that publish ports. Setup does not list or recreate them. For the steps, see [Enable or disable dual-stack](../../HowTo/main/configure_environment.md#enable-or-disable-dual-stack-optional).
+
+Setup does not remove the subnet when you remove the IPv6 value. Setup then reports the state as IPv4 identity with residual IPv6 exposure. For the removal steps, see [Enable or disable dual-stack](../../HowTo/main/configure_environment.md#enable-or-disable-dual-stack-optional).
 
 ### Exported values
 
 Omnia exports `SYSTEM_OIM_HOSTNAME`, `SYSTEM_ADMIN_NIC_IPV4`, and `SYSTEM_ADMIN_NIC_IPV6` to Omnia commands. `SYSTEM_ADMIN_NIC_IPV6` is empty when you do not set it. The `omnia-cli` command validates the IPv6 value on every run and stops when the value is not valid.
+
+### Precedence
+
+A module's own explicit endpoint setting overrides the exported value for that module only. For example, `pulp_server_hostname` and `pulp_server_ipv6` in `repo_manager_endpoint_config.yml` override the OIM name and IPv6 address for Repo Manager. Other modules still receive the values from `omnia.env`. Repo Manager builds its Pulp endpoint URLs from the OIM name unless you set `pulp_server_hostname`.
 
 ## Related configuration
 
