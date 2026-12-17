@@ -179,6 +179,7 @@ nav:
     - REPOSITORY MANAGER:
       - HowTo/repo_manager/index.md
       - Create Local Repositories: HowTo/repo_manager/configure_repos.md
+      - Configure the Dual-Stack Endpoint: HowTo/repo_manager/configure_dual_stack_endpoint.md
       - Configure Catalog Content: HowTo/repo_manager/adding_additional_packages.md
       - Add an RPM Repository and Packages: HowTo/repo_manager/adding_additional_repositories.md
     - IMAGE BUILD MANAGER:

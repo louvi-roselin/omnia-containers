@@ -68,6 +68,11 @@ supports the following fields:
 same fields. Repository names may contain letters, numbers, underscores,
 periods, and hyphens.
 
+A repository `url` accepts a DNS hostname, an IPv4 address, or an IPv6 literal
+enclosed in brackets, for example `https://[fd00::95]/repo`. Validation rejects
+an IPv6 literal without brackets and reports that IPv6 literals in URLs must be
+bracketed.
+
 ### Subscription channel selection
 
 The effective subscription channel is selected in this order:
@@ -122,6 +127,13 @@ Manager credential file. The optional `tls` mapping supports `ca_path`,
 
 A catalog image source that uses the `registry` field must have a `name` that
 starts with the configured registry authority, i.e. `<host>[:<port>]/<image_path>`.
+
+The registry `base_url` accepts a DNS hostname, an IPv4 address, or a bracketed
+IPv6 literal. Repository Manager keeps the brackets in every derived `host` and
+`host:port` value. For example, the `base_url` `https://[fd00::95]` with port
+`443` produces `registries.private_registry.host` with the value `[fd00::95]:443`.
+This behavior describes input handling only. It does not extend Repository
+Manager upstream synchronization to IPv6-only sources.
 
 ## Usage example
 

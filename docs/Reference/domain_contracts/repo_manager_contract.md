@@ -30,6 +30,8 @@ directly.
 | `overall_status_by_version` | object | Per-version `pending`, `success`, or `failed` state. |
 | `repo_config` | string | Effective repository policy reported by the generator. |
 | `repo_manager.port` | integer | Pulp HTTPS host port. |
+| `repo_manager.hostname` | string | Pulp endpoint hostname. Every URL in the file uses this hostname. |
+| `repo_manager.ipv6` | string | Pulp IPv6 address. Empty when the deployment does not declare IPv6. |
 | `repo_manager.certificates` | object | Public Pulp certificate path and directory. |
 | `repositories.<version>.<architecture>` | object | RPM distribution URLs and optional DNF priorities. |
 | `registries` | object | Configured private-registry endpoints and non-secret TLS settings. |
@@ -37,6 +39,14 @@ directly.
 | `base_urls.<version>.<architecture>.<type>` | string | Version-qualified content-type URL derived from a ready File or Python distribution. |
 
 The producer does not publish flat `*_base_url` or `offline_*_path` aliases.
+
+Every URL that the producer writes uses the endpoint hostname in IPv4-only and
+dual-stack deployments. The IPv4 address is never a URL authority, and an IPv6
+literal in a URL is always enclosed in brackets. The `repo_manager.hostname` and
+`repo_manager.ipv6` fields are additive. Existing fields keep their names and
+meaning, so a consumer that reads only the existing fields behaves as before.
+Consumers must resolve the hostname through cluster DNS or `/etc/hosts` and must
+trust the current Pulp certificate.
 Consumers must select the required OS version, architecture, and content type
 from `base_urls`.
 
@@ -75,31 +85,35 @@ execution_contexts:
 overall_status_by_version:
   "10.0": "success"
   "10.2": "success"
+repo_manager:
+  hostname: "oim.example.com"
+  ipv6: "fd00::150"
+  port: 2225
 repositories:
   "10.0":
     x86_64:
       baseos:
-        url: "https://192.0.2.10:2225/pulp/content/.../rhel/10.0/baseos/"
+        url: "https://oim.example.com:2225/pulp/content/.../rhel/10.0/baseos/"
   "10.2":
     x86_64:
       baseos:
-        url: "https://192.0.2.10:2225/pulp/content/.../rhel/10.2/baseos/"
+        url: "https://oim.example.com:2225/pulp/content/.../rhel/10.2/baseos/"
 file_repos:
   "10.0":
     x86_64:
       tarball:
-        example-tool: "https://192.0.2.10:2225/pulp/content/.../rhel/10.0/tarball/example-tool/"
+        example-tool: "https://oim.example.com:2225/pulp/content/.../rhel/10.0/tarball/example-tool/"
   "10.2":
     x86_64:
       tarball:
-        example-tool: "https://192.0.2.10:2225/pulp/content/.../rhel/10.2/tarball/example-tool/"
+        example-tool: "https://oim.example.com:2225/pulp/content/.../rhel/10.2/tarball/example-tool/"
 base_urls:
   "10.0":
     x86_64:
-      tarball: "https://192.0.2.10:2225/pulp/content/.../rhel/10.0/tarball/"
+      tarball: "https://oim.example.com:2225/pulp/content/.../rhel/10.0/tarball/"
   "10.2":
     x86_64:
-      tarball: "https://192.0.2.10:2225/pulp/content/.../rhel/10.2/tarball/"
+      tarball: "https://oim.example.com:2225/pulp/content/.../rhel/10.2/tarball/"
 ```
 
 Repository URLs come from actual Pulp distributions. A missing required
@@ -160,7 +174,7 @@ The `prepare` operation creates or configures these resources:
 |---|---|---|
 | Systemd service | `pulp.service` | Enabled Pulp Podman Quadlet service. |
 | Quadlet | `/etc/containers/systemd/pulp.container` | Pulp container definition. |
-| HTTPS endpoint | `https://<pulp_server_ip>:<pulp_server_port>` | Pulp API, content, and OCI registry endpoint. |
+| HTTPS endpoint | `https://<pulp_server_hostname>:<pulp_server_port>` | Pulp API, content, and OCI registry endpoint. |
 | CA certificate | `$OMNIA_DATA_PATH/repo_manager/pulp_config/settings/certs/pulp_webserver.crt` | Client trust certificate. |
 | Pulp CLI | `/usr/local/bin/pulp` | Managed CLI configured for HTTPS access. |
 | Host trust anchor | `/etc/pki/ca-trust/source/anchors/omnia-pulp.crt` | System CA trust. |

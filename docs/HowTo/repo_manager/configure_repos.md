@@ -9,7 +9,7 @@ and provisioning workflows. It reads three customer inputs:
 |---|---|
 | Catalog JSON from `CATALOG_FILE_PATH` | Selects functional layers, groups, packages, OS versions, and sources |
 | [`repo_manager_config.yml`](../../Reference/Configuration/repo_manager_config.md) | Maps catalog RPM sources and private registries to reachable upstream endpoints |
-| [`repo_manager_endpoint_config.yml`](../../Reference/Configuration/repo_manager_endpoint_config.md) | Sets the host-facing Pulp IP and HTTPS port |
+| [`repo_manager_endpoint_config.yml`](../../Reference/Configuration/repo_manager_endpoint_config.md) | Sets the host-facing Pulp hostname, IPv4 and IPv6 addresses, and HTTPS port |
 
 Repository Manager processes one or more RHEL 10.x minor versions selected by
 the active catalog. A catalog can select one minor version or multiple minor
@@ -301,12 +301,24 @@ from `src/repo_manager/input/`.
 
 ```yaml
 pulp_server_port: 2225
+# Optional; SYSTEM_OIM_HOSTNAME is used when omitted.
+# pulp_server_hostname: "oim.example.com"
 # Optional; SYSTEM_ADMIN_NIC_IPV4 is used when omitted.
-# pulp_server_ip: "192.0.2.10"
+# pulp_server_ipv4: "192.0.2.10"
+# Optional; SYSTEM_ADMIN_NIC_IPV6 is used when omitted.
+# pulp_server_ipv6: "fd00::150"
 ```
 
 The selected host port maps to port `443` in the Pulp container. HTTPS is
 mandatory, and certificate paths are derived automatically.
+
+Every repository URL that Repository Manager publishes uses the Pulp endpoint
+hostname, in IPv4-only and dual-stack deployments. The hostname must resolve on
+the OIM and on every node. `pulp_server_ip` is a deprecated alias of
+`pulp_server_ipv4`. For the field reference, see
+[repo_manager_endpoint_config.yml](../../Reference/Configuration/repo_manager_endpoint_config.md).
+To serve Pulp over IPv6, see
+[Configure the Repository Manager Dual-Stack Endpoint](configure_dual_stack_endpoint.md).
 
 ### 6. Validate the inputs
 
@@ -605,6 +617,8 @@ overall_status_by_version:
   "10.0": "success"
   "10.2": "success"
 repo_manager:
+  hostname: "oim.example.com"
+  ipv6: "fd00::150"
   port: 2225
   certificates:
     server_crt: "/opt/omnia/repo_manager/pulp_config/settings/certs/pulp_webserver.crt"
@@ -613,27 +627,27 @@ repositories:
   "10.0":
     x86_64:
       baseos:
-        url: "https://192.0.2.10:2225/pulp/content/.../rhel/10.0/baseos/"
+        url: "https://oim.example.com:2225/pulp/content/.../rhel/10.0/baseos/"
   "10.2":
     x86_64:
       baseos:
-        url: "https://192.0.2.10:2225/pulp/content/.../rhel/10.2/baseos/"
+        url: "https://oim.example.com:2225/pulp/content/.../rhel/10.2/baseos/"
 file_repos:
   "10.0":
     x86_64:
       tarball:
-        example-tool: "https://192.0.2.10:2225/pulp/content/.../rhel/10.0/tarball/example-tool/"
+        example-tool: "https://oim.example.com:2225/pulp/content/.../rhel/10.0/tarball/example-tool/"
   "10.2":
     x86_64:
       tarball:
-        example-tool: "https://192.0.2.10:2225/pulp/content/.../rhel/10.2/tarball/example-tool/"
+        example-tool: "https://oim.example.com:2225/pulp/content/.../rhel/10.2/tarball/example-tool/"
 base_urls:
   "10.0":
     x86_64:
-      tarball: "https://192.0.2.10:2225/pulp/content/.../rhel/10.0/tarball/"
+      tarball: "https://oim.example.com:2225/pulp/content/.../rhel/10.0/tarball/"
   "10.2":
     x86_64:
-      tarball: "https://192.0.2.10:2225/pulp/content/.../rhel/10.2/tarball/"
+      tarball: "https://oim.example.com:2225/pulp/content/.../rhel/10.2/tarball/"
 ```
 
 Before proceeding to Image Build Manager, verify the following contract
@@ -646,7 +660,7 @@ conditions:
 | Catalog context | `execution_contexts` contains the required OS version and architecture |
 | RPM content | `repositories.<version>.<architecture>` contains every catalog-required repository and its Pulp `url` |
 | File and Python content | When selected, `file_repos.<version>.<architecture>` and `base_urls.<version>.<architecture>` contain the expected version-qualified URLs |
-| HTTPS access | `repo_manager.port`, `repo_manager.certificates.server_crt`, and `repo_manager.certificates.certs_dir` identify the Pulp endpoint and trust certificate |
+| HTTPS access | `repo_manager.hostname`, `repo_manager.ipv6`, `repo_manager.port`, `repo_manager.certificates.server_crt`, and `repo_manager.certificates.certs_dir` identify the Pulp endpoint and trust certificate |
 
 Repository entries can also contain `priority` when it was explicitly
 configured. Depending on the selected catalog, the contract can contain

@@ -563,7 +563,7 @@ synchronization.
 
         ```bash title="Run on: OIM host"
         podman ps | grep pulp
-        curl -k https://<pulp_server_ip>:<pulp_port>/pulp/api/v3/status/
+        curl -k https://<pulp_server_hostname>:<pulp_port>/pulp/api/v3/status/
         ```
 
     3. If user registries are configured, verify connectivity on the OIM.
@@ -612,6 +612,144 @@ synchronization.
        successful `repo_status.yml`.
     3. Refresh the node repository metadata and rerun the failed installation.
 
+## Repository Manager Stops Because of the Pulp Endpoint Hostname, IPv6 Address, or Firewall
+
+???+ note "Symptom"
+
+    Repository Manager stops before it deploys Pulp, or after it deploys Pulp but before
+    it writes `repo_status.yml`, with one of the following messages.
+
+    ```text title="Expected output"
+    No Pulp endpoint hostname is available
+    Pulp hostname <hostname> does not resolve on this host to the declared addresses
+    pulp_server_ipv6 <address> is not assigned to this host
+    firewalld does not permit Pulp port <port>/tcp over IPv6 address <address>
+    Pulp IPv6 endpoint https://[<address>]:<port> is not reachable
+    The repository endpoint changed to <hostname> and N of M published repository URLs did not answer HTTP 200
+    ```
+
+??? note "Cause"
+
+    Repository Manager checks the endpoint before it writes any URL.
+
+    - No hostname is available because `pulp_server_hostname` is not set and the OIM
+      canonical name `SYSTEM_OIM_HOSTNAME` is not defined.
+    - The hostname does not resolve on the OIM to the declared IPv4 address and, when
+      declared, the IPv6 address.
+    - The IPv6 address is not assigned to the OIM, or it is not a global unicast
+      (`2000::/3`) or unique-local (`fc00::/7`) address.
+    - firewalld is not running, or the `omnia-pulp` firewalld service is not enabled for
+      IPv6 in the active zone. Repository Manager runs this check only when IPv6 is
+      declared.
+    - The Podman default network has no IPv6 subnet, or the container is not bound to the
+      declared IPv6 address.
+    - After the endpoint form changes, for example from the IPv4 address of an earlier
+      release to the hostname, a published repository URL does not answer HTTP 200 with
+      TLS verification against the Pulp certificate.
+
+??? note "Resolution"
+
+    1. Set `pulp_server_hostname` in `repo_manager_endpoint_config.yml`, or define
+       `SYSTEM_HOSTNAME` and `SYSTEM_DOMAIN_NAME` in `omnia.env` and rerun setup.
+
+    2. Correct `/etc/hosts` or DNS so the hostname resolves to the IPv4 address and, for a
+       dual-stack deployment, the IPv6 address:
+
+        ```bash title="Run on: OIM host"
+        getent ahosts <pulp_server_hostname>
+        ```
+
+    3. Use an IPv6 address that is assigned to the admin network interface of the OIM, or
+       remove the IPv6 value. For the accepted address classes, see
+       [repo_manager_endpoint_config.yml](../../Reference/Configuration/repo_manager_endpoint_config.md#validation-rules).
+
+    4. Start firewalld and enable the `omnia-pulp` service in the active zone for both
+       IPv4 and IPv6.
+
+    5. Verify that the default Podman network has an IPv6 subnet, as described in
+       [Enable or disable dual-stack](../../HowTo/main/configure_environment.md#enable-or-disable-dual-stack-optional).
+
+    6. For the HTTP 200 failure, check the DNS or `/etc/hosts` entry, the Pulp
+       certificate, and the published content origin, and then rerun Repository Manager.
+       The content does not need a new synchronization, and the previous `repo_status.yml`
+       stays in place until the check passes.
+
+## Repository Manager Stops Because the Pulp Certificate Lacks a Required Identity
+
+???+ note "Symptom"
+
+    Repository Manager stops before it makes any change and prints the following message.
+
+    ```text title="Expected output"
+    Pulp stopped before any change: the installed Pulp TLS certificate lacks a required identity.
+    ```
+
+    The message lists the certificate path, the missing identities, the current SHA-256
+    fingerprint, the endpoint inputs, and the components that trust the current certificate.
+    It also states that no certificate was generated, no backup was written, and
+    `repo_status.yml` is unchanged.
+
+??? note "Cause"
+
+    The installed Pulp certificate lacks the endpoint hostname, the IPv4 address, or the
+    declared IPv6 address. Common causes are the first run of this release on a
+    deployment that an earlier IPv4-only release installed, adding an IPv6 address,
+    changing `pulp_server_hostname`, and changing the IPv4 address that Pulp uses.
+    Repository Manager never regenerates an installed certificate to add an identity. A
+    run that finds an expired, damaged, or key-mismatched certificate replaces it
+    without this stop.
+
+??? note "Resolution"
+
+    If you changed an endpoint input by mistake, restore the previous value and rerun
+    Repository Manager. No cleanup is needed.
+
+    Otherwise, complete the following steps:
+
+    1. (Optional) Copy the old certificate and key if you want to keep them. The run keeps no copy:
+
+        ```bash title="Run on: OIM host"
+        cp $OMNIA_DATA_PATH/repo_manager/pulp_config/settings/certs/pulp_webserver.crt <backup_path>/
+        cp $OMNIA_DATA_PATH/repo_manager/pulp_config/settings/certs/pulp_webserver.key <backup_path>/
+        ```
+
+    2. Run the Repository Manager cleanup:
+
+        ```bash title="Run on: OIM host"
+        cd <OMNIA_SOURCE_PATH>/src/main
+        ./omnia.sh --run repo_manager --tags cleanup
+        ```
+
+        !!! warning
+            This cleanup removes the Pulp container, image, configuration, and data,
+            including the certificate and key. Repository Manager must synchronize the
+            catalog content again in step 3. For the cleanup options, see
+            [Cleanup Local Pulp Repositories](../../Operations/pulp_cleanup.md).
+
+    3. Rerun Repository Manager:
+
+        ```bash title="Run on: OIM host"
+        ./omnia.sh --run repo_manager
+        ```
+
+        Repository Manager deploys Pulp, generates a certificate with the full set of
+        identities, and prints the new SHA-256 fingerprint. The run lists the holders that
+        must receive the new certificate.
+
+    4. Refresh every holder that trusted the old certificate:
+
+        - Reprovision the nodes that Orchestrator provisioned. A node trusts the Pulp
+          certificate that it received when it was provisioned.
+        - Rebuild the images that Image Build Manager built, and refresh the aarch64 build host.
+        - Refresh the Build Stream runner and any other registry client that holds the
+          certificate.
+
+    A replacement certificate is not trusted by a client that trusts only the old one, even
+    when the key and subject are the same. The client reports OpenSSL error 18 until it
+    receives the new certificate. The transition is complete only after every holder is
+    refreshed. To correct a single node manually, follow
+    [Pulp Certificate Trust Failure on Compute Nodes](#pulp-certificate-trust-failure-on-compute-nodes).
+
 ## Pulp Certificate Trust Failure on Compute Nodes
 
 ???+ note "Symptom"
@@ -638,6 +776,8 @@ synchronization.
 
     This step can fail if the NFS mount for `/cert` was not established before the certificate copy step executes.
 
+    The node can also hold an earlier Pulp certificate. After Repository Manager generates a replacement certificate, for example after the cleanup that follows a certificate identity stop, a node that trusts only the old certificate fails TLS verification with OpenSSL error 18. Reprovision the node, or copy the new certificate as described in the resolution.
+
 ??? note "Resolution"
 
     1. Verify the certificate and NFS mount status:
@@ -651,7 +791,7 @@ synchronization.
         mount | grep /cert
 
         # Test SSL connectivity to Pulp
-        openssl s_client -connect <admin_nic_ip>:2225 -showcerts </dev/null 2>&1 | grep -i verify
+        openssl s_client -connect <pulp_server_hostname>:<pulp_server_port> -showcerts </dev/null 2>&1 | grep -i verify
 
         # Test package manager connectivity
         dnf repolist

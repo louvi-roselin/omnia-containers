@@ -85,6 +85,8 @@ service, on the systems identified in the **Functional Group/OIM** column.
 | --- | --- | --- | --- |
 | 2225 | TCP | Pulp Container (configurable using `pulp_server_port`) | OIM |
 
+Pulp serves this port over IPv6 only when the deployment declares an IPv6 address with `pulp_server_ipv6` or `SYSTEM_ADMIN_NIC_IPV6`. In that case, firewalld must run on the OIM, and the `omnia-pulp` firewalld service must permit the port for both IPv4 and IPv6.
+
 **OpenCHAMI Ports**
 
 | Port | Protocol | Service | Functional Group/OIM |

@@ -2,6 +2,12 @@
 
 This page summarizes the features, enhancements, and changes introduced in each Omnia release.
 
+## Omnia v2.3.0.0-rc5
+
+| Feature | Description |
+| --- | --- |
+| **Repository Manager Dual-Stack Endpoint** | Pulp now answers HTTPS on the OIM IPv4 address and, when the OIM declares an IPv6 address, on the IPv6 address, with the same certificate. Every URL in `repo_status.yml` now uses the Pulp endpoint hostname in IPv4-only and dual-stack deployments, and `repo_status.yml` adds the `repo_manager.hostname` and `repo_manager.ipv6` fields. `repo_manager_endpoint_config.yml` adds the optional `pulp_server_hostname` and `pulp_server_ipv6` fields and renames `pulp_server_ip` to `pulp_server_ipv4`. The old name remains a deprecated alias for one more release. Repository URLs, the private registry `base_url`, and registry hosts accept a bracketed IPv6 literal. The Pulp certificate now includes the hostname, the IPv4 address, and the declared IPv6 address. **Required action:** Repository Manager does not regenerate an installed certificate that lacks one of these identities, including a certificate that an earlier release installed. The run stops before it makes any change. Run the Repository Manager cleanup, rerun Repository Manager, and then reprovision or refresh every node, image, and build host that trusts the old certificate. Make sure that the Pulp hostname resolves on the OIM and on every node. For more information, see [Configure the Repository Manager Dual-Stack Endpoint](../HowTo/repo_manager/configure_dual_stack_endpoint.md), [repo_manager_endpoint_config.yml](../Reference/Configuration/repo_manager_endpoint_config.md), and [Repository Manager Stops Because the Pulp Certificate Lacks a Required Identity](../Troubleshooting/repo_manager/repo_manager.md#repository-manager-stops-because-the-pulp-certificate-lacks-a-required-identity). |
+
 ## Omnia v2.3.0.0-rc4
 
 | Feature | Description |

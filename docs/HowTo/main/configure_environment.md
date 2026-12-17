@@ -139,6 +139,8 @@ To disable dual-stack, complete the following steps:
 
 3. Remove the IPv6 subnet from the default Podman network manually. Setup does not remove it. When it finds the subnet, setup prints a note that names it.
 
+For the Repository Manager steps that follow, see [Configure the Repository Manager Dual-Stack Endpoint](../repo_manager/configure_dual_stack_endpoint.md).
+
 ## Next steps
 
 - [Set up the OIM](setup_oim.md) to install the configured environment and

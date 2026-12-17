@@ -50,6 +50,8 @@ overall_status_by_version:
   "10.2": "success"
 
 repo_manager:
+  hostname: "oim.example.com"
+  ipv6: "fd00::150"
   port: 2225
   certificates:
     server_crt: "$OMNIA_DATA_PATH/repo_manager/pulp_config/settings/certs/pulp_webserver.crt"
@@ -59,15 +61,15 @@ repositories:
   "10.0":
     x86_64:
       baseos:
-        url: "https://192.0.2.10:2225/pulp/content/.../baseos/"
+        url: "https://oim.example.com:2225/pulp/content/.../baseos/"
       slurm_custom:
-        url: "https://192.0.2.10:2225/pulp/content/.../slurm_custom/"
+        url: "https://oim.example.com:2225/pulp/content/.../slurm_custom/"
         priority: 100
     aarch64: {}
   "10.2":
     x86_64:
       baseos:
-        url: "https://192.0.2.10:2225/pulp/content/.../rhel/10.2/baseos/"
+        url: "https://oim.example.com:2225/pulp/content/.../rhel/10.2/baseos/"
 
 registries:
   private_registry:
@@ -81,24 +83,24 @@ file_repos:
   "10.0":
     x86_64:
       tarball:
-        helm_v3_20_1_amd64: "https://192.0.2.10:2225/pulp/content/.../rhel/10.0/tarball/helm/"
+        helm_v3_20_1_amd64: "https://oim.example.com:2225/pulp/content/.../rhel/10.0/tarball/helm/"
       pip_module:
-        cffi_1_17_1: "https://192.0.2.10:2225/pypi/.../rhel/10.0/pip_module/cffi/"
+        cffi_1_17_1: "https://oim.example.com:2225/pypi/.../rhel/10.0/pip_module/cffi/"
     aarch64: {}
   "10.2":
     x86_64:
       tarball:
-        helm_v3_20_1_amd64: "https://192.0.2.10:2225/pulp/content/.../rhel/10.2/tarball/helm/"
+        helm_v3_20_1_amd64: "https://oim.example.com:2225/pulp/content/.../rhel/10.2/tarball/helm/"
 
 base_urls:
   "10.0":
     x86_64:
-      tarball: "https://192.0.2.10:2225/pulp/content/.../rhel/10.0/tarball/"
-      pip_module: "https://192.0.2.10:2225/pypi/.../rhel/10.0/pip_module/"
+      tarball: "https://oim.example.com:2225/pulp/content/.../rhel/10.0/tarball/"
+      pip_module: "https://oim.example.com:2225/pypi/.../rhel/10.0/pip_module/"
     aarch64: {}
   "10.2":
     x86_64:
-      tarball: "https://192.0.2.10:2225/pulp/content/.../rhel/10.2/tarball/"
+      tarball: "https://oim.example.com:2225/pulp/content/.../rhel/10.2/tarball/"
 ```
 
 Repository Manager does not publish flat `*_base_url` or `offline_*_path`
@@ -120,6 +122,13 @@ including execution contexts, per-version status, registry configuration, and
 file-repository URLs, is retained in the contract but is not interpreted by
 Image Build Manager. The prepare, validation, precheck, and cleanup flows do
 not require this upstream output.
+
+Repository Manager writes every URL in `repo_status.yml` with the Pulp endpoint
+hostname, not the IPv4 address. The build host must resolve that hostname and
+must trust the current Pulp certificate. The producer-owned `repo_manager.hostname`
+and `repo_manager.ipv6` fields are retained in the contract and are not
+interpreted by Image Build Manager. For more information, see the
+[Repository Manager Domain Contract](repo_manager_contract.md).
 
 ## Output contract
 
