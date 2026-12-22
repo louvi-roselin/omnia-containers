@@ -49,7 +49,7 @@ subsequent setup runs preserve it.
     - `SYSTEM_HOSTNAME` must match the value returned by `hostname -s`. Setup validates this and fails if it does not match.
     - A mismatch between `SYSTEM_DOMAIN_NAME` and `hostname -d` produces a warning but does not block setup.
     - `SYSTEM_ADMIN_NIC_IPV6` is optional. To enable dual-stack, remove the leading `#` and set an IPv6 address that is assigned to the same interface as `SYSTEM_ADMIN_NIC_IPV4`. Leave it commented out or empty for IPv4 only. For the address rules, see [Dual-stack (IPv6) settings](../../Reference/Configuration/omnia_env.md#dual-stack-ipv6-settings).
-    - Omnia derives `SYSTEM_OIM_HOSTNAME` from `SYSTEM_HOSTNAME` and `SYSTEM_DOMAIN_NAME`. Do not set it. Setup fails when the derived name is not a valid DNS name. Repo Manager builds its Pulp endpoint URLs from this name.
+    - Omnia derives `SYSTEM_OIM_HOSTNAME` from `SYSTEM_HOSTNAME` and `SYSTEM_DOMAIN_NAME`. Do not set it. Setup fails when the derived name is not a valid DNS name. Repo Manager builds its Pulp endpoint URLs from this name, and Image Build Manager builds its S3 and registry endpoints from it.
 
     !!! note
 
@@ -155,6 +155,8 @@ To disable dual-stack, complete the following steps:
 
     Setup removes the IPv6 line from the managed `/etc/hosts` lines.
 
+    Open a new shell, or run `source /etc/profile.d/omnia-env.sh`, before you run `omnia-cli`. A shell that was opened before the change can still export the old `SYSTEM_ADMIN_NIC_IPV6` value. For details, see [omnia-cli still uses the old IPv6 address](#troubleshooting).
+
 3. Remove the IPv6 subnet from the default Podman network manually. Setup never removes it, because it cannot tell whether Omnia or you added it. When it finds the subnet, setup prints a note that names it and describes the state as IPv4 identity with residual IPv6 exposure.
 
     Until you remove the subnet, the following containers that publish on all host addresses stay reachable over IPv6: MinIO (ports 9000 and 9001), the container registry (port 5000), OpenLDAP (ports 389 and 636), Pulp, and Build Stream. Repo Manager drops the IPv6 port of Pulp on its next deploy.
@@ -189,6 +191,7 @@ To disable dual-stack, complete the following steps:
 - **The IPv6 address is rejected**: Set `SYSTEM_ADMIN_NIC_IPV6` to a global unicast address (`2000::/3`) or a unique-local address (`fc00::/7`), or remove it. Setup rejects link-local, loopback, multicast, unspecified, IPv4-mapped, and site-local addresses, and every other range. For the error messages, see [Set up the OIM](setup_oim.md#troubleshooting).
 - **The IPv6 address is not assigned to the admin interface**: Assign the address to the interface that holds `SYSTEM_ADMIN_NIC_IPV4`, or use an address that the interface holds. The error names the interface.
 - **The OIM name is rejected**: Correct `SYSTEM_HOSTNAME` or `SYSTEM_DOMAIN_NAME` so that `<SYSTEM_HOSTNAME>.<SYSTEM_DOMAIN_NAME>` is a valid DNS name. For example, a domain name cannot contain an underscore.
+- **omnia-cli still uses the old IPv6 address**: `omnia-cli` restores caller-exported values of `SYSTEM_HOSTNAME`, `SYSTEM_DOMAIN_NAME`, `SYSTEM_ADMIN_NIC_IPV4`, `SYSTEM_ADMIN_NIC_IPV6`, `OMNIA_DATA_PATH`, `OMNIA_PROJECT_NAME`, and `OMNIA_VENV_PATH` over the values in `/etc/omnia/omnia.env`. `omnia.sh` unsets these values, so the file wins there. A login shell exports the old values from `/etc/profile.d/omnia-env.sh`. After you remove `SYSTEM_ADMIN_NIC_IPV6` from the file, `omnia-cli` in that same shell keeps using the old IPv6 address, and an empty export does not override it. Open a new shell, or run `source /etc/profile.d/omnia-env.sh`, and then run `omnia-cli` again.
 - **The installed values did not change**: After the first setup, edit
   `/etc/omnia/omnia.env` for normal configuration changes. To intentionally
   replace it with `src/main/omnia.env`, run

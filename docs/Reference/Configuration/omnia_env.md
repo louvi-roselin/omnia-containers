@@ -152,7 +152,7 @@ Omnia exports `SYSTEM_OIM_HOSTNAME`, `SYSTEM_ADMIN_NIC_IPV4`, and `SYSTEM_ADMIN_
 
 ### Precedence
 
-A module's own explicit endpoint setting overrides the exported value for that module only. For example, `pulp_server_hostname` and `pulp_server_ipv6` in `repo_manager_endpoint_config.yml` override the OIM name and IPv6 address for Repo Manager. Other modules still receive the values from `omnia.env`. Repo Manager builds its Pulp endpoint URLs from the OIM name unless you set `pulp_server_hostname`.
+A module's own explicit endpoint setting overrides the exported value for that module only. For example, `pulp_server_hostname` and `pulp_server_ipv6` in `repo_manager_endpoint_config.yml` override the OIM name and IPv6 address for Repo Manager. Other modules still receive the values from `omnia.env`. Repo Manager builds its Pulp endpoint URLs from the OIM name unless you set `pulp_server_hostname`. Image Build Manager builds its S3 and registry endpoints from the OIM name.
 
 ## Related configuration
 
