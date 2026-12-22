@@ -624,7 +624,7 @@ synchronization.
     Pulp hostname <hostname> does not resolve on this host to the declared addresses
     pulp_server_ipv6 <address> is not assigned to this host
     firewalld does not permit Pulp port <port>/tcp over IPv6 address <address>
-    Pulp IPv6 endpoint https://[<address>]:<port> is not reachable
+    Pulp IPv6 endpoint https://[<address>]:<port> is not reachable (status <status>). Verify that the Podman default network has an IPv6 subnet and that the container is bound to the declared IPv6 address.
     The repository endpoint changed to <hostname> and N of M published repository URLs did not answer HTTP 200
     ```
 
