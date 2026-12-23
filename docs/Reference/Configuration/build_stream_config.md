@@ -26,6 +26,8 @@ The current entry playbook fixes the project directory to `project_default`.
 | `gitlab_external_url` | string (HTTPS URL) | Required when `gitlab_mode` is `external` | Empty |
 | `gitlab_project_namespace` | string (GitLab group path) | Required when `gitlab_mode` is `external` | Empty |
 | `gitlab_ca_cert_path` | string (file path) | Optional, `external` mode only | Empty |
+| `gitlab_runner_mode` | string: `gitlab_host`, `external`, or `oim` | Optional | Empty (takes the default of `gitlab_mode`) |
+| `gitlab_runner_tags` | list of strings | Optional, `external` mode only | `[]` |
 | `gitlab_project_name` | string | Optional | `omnia-catalog` |
 | `gitlab_project_visibility` | string | Optional: `private`, `internal`, or `public` | `private` |
 | `gitlab_default_branch` | string | Optional | `main` |
@@ -73,11 +75,13 @@ message `gitlab_mode must be 'hosted' or 'external'.`
 
 | Parameter | Description |
 |---|---|
-| `gitlab_mode` | `hosted`: Omnia installs GitLab CE and a runner on `gitlab_host`. `external`: Omnia connects to your GitLab through its REST API and does not install GitLab or a runner. |
+| `gitlab_mode` | `hosted`: Omnia installs GitLab CE and a runner on `gitlab_host`. `external`: Omnia connects to your GitLab through its REST API and does not install GitLab. The runner depends on `gitlab_runner_mode`. |
 | `gitlab_host` | IP address of the server on which Omnia installs GitLab. Required for `hosted`. |
 | `gitlab_external_url` | HTTPS URL of your GitLab instance, for example `https://gitlab.example.com`. The URL can include a port and a path. The instance must run GitLab 17.x or later. |
 | `gitlab_project_namespace` | GitLab group path in which BuildStreaM creates the project, for example `infra/omnia-builds`. The group must exist. The token user needs the Owner or Maintainer role on it and the right to create projects in it. |
-| `gitlab_ca_cert_path` | Path to a PEM bundle of CA certificates that BuildStreaM uses for its own HTTPS calls to your GitLab. The file must exist, contain certificates and no private key, be 1 MiB or smaller, and be owned by root with mode `0644` or stricter. When you omit it, BuildStreaM uses the system trust store. Configure the same CA on your runner yourself. |
+| `gitlab_ca_cert_path` | Path to a PEM bundle of CA certificates that BuildStreaM uses for its own HTTPS calls to your GitLab. The file must exist, contain certificates and no private key, be 1 MiB or smaller, and be owned by root with mode `0644` or stricter. When you omit it, BuildStreaM uses the system trust store. With `gitlab_runner_mode: external`, configure the same CA on your runner yourself. With `oim`, Omnia installs it for the OIM runner. |
+| `gitlab_runner_mode` | Where the runner runs. `gitlab_host` is the only value that `hosted` mode allows, and it is the default for `hosted`. `external` mode allows `external` and `oim`. With `external`, which is the default for `external` mode, you provide a runner that can reach the BuildStreaM API, and Omnia deploys none. With `oim`, Omnia deploys and manages one locked, protected, rootless project runner on the OIM, which requires GitLab CE or EE 19.x. Any other combination fails validation before Omnia changes any GitLab or OIM resource. To switch from `oim` to `external`, run the external GitLab cleanup first. |
+| `gitlab_runner_tags` | Strict routing tags for `external` mode. The list contains 0 to 10 unique values. Each value has 1 to 64 characters, starts with a letter or a digit, and contains only letters, digits, and `.`, `_`, `:`, `+`, `/`, and `-`. Duplicates are rejected without regard to case. BuildStreaM adds the tags to the `default` block of every managed pipeline file that defines jobs that run on a runner, so every job needs a runner that carries all of the tags. The setup fails before it synchronizes the pipeline files when no online project runner carries them. With `oim`, the OIM runner is registered with exactly these tags and rejects untagged jobs. An empty list keeps the jobs untagged, and the setup logs a warning. In `hosted` mode, BuildStreaM ignores the list and logs a warning. |
 
 In `hosted` mode, BuildStreaM ignores `gitlab_external_url` and
 `gitlab_project_namespace` and logs a warning. In `external` mode, the personal
@@ -187,7 +191,8 @@ redaction:
 ```
 
 The following example uses a GitLab that you manage. It sets only the
-parameters that `external` mode needs, and it adds one redaction entry.
+parameters that `external` mode needs, deploys the runner on the OIM with two
+routing tags, and adds one redaction entry.
 
 ```yaml title="File: /opt/omnia/build_stream/input/project_default/build_stream_config.yml"
 enable_build_stream: true
@@ -197,6 +202,10 @@ gitlab_mode: "external"
 gitlab_external_url: "https://gitlab.example.com"
 gitlab_project_namespace: "infra/omnia-builds"
 gitlab_ca_cert_path: "/etc/pki/tls/certs/gitlab-ca.pem"
+gitlab_runner_mode: "oim"
+gitlab_runner_tags:
+  - "site-private"
+  - "bsm-access"
 
 redaction:
   additional_secret_key_names: ["vault_pass"]

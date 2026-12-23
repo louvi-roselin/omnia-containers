@@ -418,7 +418,13 @@ Issues related to BuildStreaM pipeline execution, GitLab integration, catalog va
     - `Namespace '<namespace>' was not found or is not visible to the token user.`: The group does not exist, is not visible to the token user, or is a personal namespace.
     - `gitlab_api_token is empty.`: You did not enter the token in the credentials step.
     - `A project named '<name>' already exists in namespace '<namespace>' but is not managed by Omnia`: The project description does not contain the marker `managed-by:omnia-buildstream`. BuildStreaM changed nothing in that project.
-    - `No online runner found for the project.`: No online runner is available to the project.
+    - `No online runner found for the project.`: No online runner is available to the project. When `gitlab_runner_tags` is set, no online runner that is available to the project carries every configured tag.
+    - `gitlab_runner_mode '<value>' is not allowed with gitlab_mode '<mode>'; allowed: <values>. No GitLab or OIM resource was changed.`: `gitlab_runner_mode` has a value that the GitLab mode does not allow.
+    - `gitlab_runner_tags[<n>] ...`: The tag at position `n` is empty, is not a string, is longer than 64 characters, contains a control character, starts with a character other than a letter or a digit, contains a character outside `.`, `_`, `:`, `+`, `/`, and `-`, or duplicates an earlier tag. The message ends with `No GitLab or OIM resource was changed.` The same message reports a list with more than 10 entries.
+    - `GitLab version <version> is not supported with gitlab_runner_mode: oim, which requires GitLab CE/EE 19.x.`: The `oim` runner mode needs GitLab 19.x. No runner was registered.
+    - A message that the OIM runner did not come online within 60 seconds, that a container on the runner network could not reach the BuildStreaM API, or that the default branch protection allows a role below Maintainer: The OIM runner failed a readiness check. Setup stopped before it synchronized any pipeline file.
+    - A message about the `omnia-gl-runner` account or a runner named `Omnia OIM Runner` that the setup journal does not prove Omnia created: Omnia does not adopt the resource.
+    - A message that `gitlab_runner_mode` is `external` but the setup journal proves an Omnia-owned OIM runner: You switched from `oim` to `external` without a cleanup. Omnia changed nothing.
 
 ??? note "Resolution"
 
@@ -441,9 +447,15 @@ Issues related to BuildStreaM pipeline execution, GitLab integration, catalog va
 
     6. For a project name collision, change `gitlab_project_name` or `gitlab_project_namespace`. You can also add the marker `managed-by:omnia-buildstream` to the project description if Omnia must adopt the project.
 
-    7. For a missing runner, provide a runner that is available to the project and whose status is online. A project, group, or instance runner is accepted.
+    7. For a missing runner, provide a runner that is available to the project and whose status is online. A project, group, or instance runner is accepted. When `gitlab_runner_tags` is set, confirm that one online runner carries every configured tag.
 
-    8. Run the `execute` phase again:
+    8. For a `gitlab_runner_mode` or `gitlab_runner_tags` error, correct the value that the message names. Use `external` or `oim`, and at most 10 unique tags.
+
+    9. For an `oim` readiness error, check that the OIM reaches your GitLab and the image registries over HTTPS, that the `omnia-oim-runner.service` user service of the `omnia-gl-runner` account is active, and that the BuildStreaM service and certificate are valid. Do not print the runner configuration. For a weak branch protection, tighten the protection in GitLab. Omnia does not change it. For an account or runner that Omnia does not own, remove or rename it.
+
+    10. For the mode-switch error, run the external GitLab cleanup, and then run the `execute` phase with `gitlab_runner_mode: "external"`. See [Configure an External GitLab for BuildStreaM](../../HowTo/build_stream/configure_external_gitlab.md#clean-up-the-external-gitlab-integration).
+
+    11. Run the `execute` phase again:
 
         ```bash title="Run on: OIM host"
         cd <OMNIA_SOURCE_PATH>/src/main

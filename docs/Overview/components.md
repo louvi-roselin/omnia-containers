@@ -161,7 +161,9 @@ is divided into these operations:
 - **`execute`** -- In `hosted` mode, deploys and configures GitLab, creates
   the managed project and CI/CD configuration, and registers the project
   runner. In `external` mode, creates the managed project and CI/CD
-  configuration in your GitLab and verifies that an online runner is available.
+  configuration in your GitLab and verifies that an online runner that carries
+  every configured tag is available. When `gitlab_runner_mode` is `oim`, it
+  also deploys one project runner on the OIM.
 - **`build`** -- Runs both `prepare` and `execute` for a complete BuildStreaM
   deployment.
 
@@ -189,7 +191,8 @@ than through a separate pipeline-status file.
 - **GitLab integration** -- The BuildStreaM `execute` operation manages the
   GitLab project, pipeline files, and triggers used for cluster deployments.
   In `hosted` mode, it also deploys and registers the runner. In `external`
-  mode, you provide the runner. See
+  mode, you provide the runner, unless `gitlab_runner_mode` is `oim`, in which
+  case Omnia deploys the runner on the OIM. See
   [Configure an External GitLab for BuildStreaM](../HowTo/build_stream/configure_external_gitlab.md).
 
 !!! tip
