@@ -33,9 +33,9 @@
             <td>
                 <div class="omnia-indent"></div>
                 <div class="omnia-cell">
-                    <div class="ansibleOptionAnchor" id="parameter-additional_subnets/subnet"></div>
-                    <p class="omnia-title" id="module-parameter-additional-subnets-subnet">
-                        <strong>subnet</strong>
+                    <div class="ansibleOptionAnchor" id="parameter-additional_subnets/ipv4_subnet"></div>
+                    <p class="omnia-title" id="module-parameter-additional-subnets-ipv4-subnet">
+                        <strong>ipv4_subnet</strong>
                     </p>
                     <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">required</span></p>
                 </div>
@@ -43,7 +43,7 @@
             <td>
                 <div class="omnia-indent-desc"></div>
                 <div class="omnia-cell">
-                    <p>The network address of the additional subnet (e.g. "10.40.1.0").</p>
+                    <p>The network address of the additional subnet (e.g. "10.40.1.0"). Deprecated name: <code class="docutils literal notranslate"><span class="pre">subnet</span></code>.</p>
                 </div>
             </td>
         </tr>
@@ -51,9 +51,9 @@
             <td>
                 <div class="omnia-indent"></div>
                 <div class="omnia-cell">
-                    <div class="ansibleOptionAnchor" id="parameter-additional_subnets/netmask_bits"></div>
-                    <p class="omnia-title" id="module-parameter-additional-subnets-netmask-bits">
-                        <strong>netmask_bits</strong>
+                    <div class="ansibleOptionAnchor" id="parameter-additional_subnets/ipv4_netmask_bits"></div>
+                    <p class="omnia-title" id="module-parameter-additional-subnets-ipv4-netmask-bits">
+                        <strong>ipv4_netmask_bits</strong>
                     </p>
                     <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">required</span></p>
                 </div>
@@ -61,7 +61,7 @@
             <td>
                 <div class="omnia-indent-desc"></div>
                 <div class="omnia-cell">
-                    <p>The CIDR prefix length (e.g. "24").</p>
+                    <p>The CIDR prefix length (e.g. "24"). Deprecated name: <code class="docutils literal notranslate"><span class="pre">netmask_bits</span></code>.</p>
                 </div>
             </td>
         </tr>
@@ -69,9 +69,9 @@
             <td>
                 <div class="omnia-indent"></div>
                 <div class="omnia-cell">
-                    <div class="ansibleOptionAnchor" id="parameter-additional_subnets/router"></div>
-                    <p class="omnia-title" id="module-parameter-additional-subnets-router">
-                        <strong>router</strong>
+                    <div class="ansibleOptionAnchor" id="parameter-additional_subnets/ipv4_router"></div>
+                    <p class="omnia-title" id="module-parameter-additional-subnets-ipv4-router">
+                        <strong>ipv4_router</strong>
                     </p>
                     <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">required</span></p>
                 </div>
@@ -79,7 +79,7 @@
             <td>
                 <div class="omnia-indent-desc"></div>
                 <div class="omnia-cell">
-                    <p>The gateway/router IP for this subnet (used as DHCP option 3).</p>
+                    <p>The gateway/router IP for this subnet (used as DHCP option 3). Deprecated name: <code class="docutils literal notranslate"><span class="pre">router</span></code>.</p>
                 </div>
             </td>
         </tr>
@@ -87,9 +87,9 @@
             <td>
                 <div class="omnia-indent"></div>
                 <div class="omnia-cell">
-                    <div class="ansibleOptionAnchor" id="parameter-additional_subnets/dynamic_range"></div>
-                    <p class="omnia-title" id="module-parameter-additional-subnets-dynamic-range">
-                        <strong>dynamic_range</strong>
+                    <div class="ansibleOptionAnchor" id="parameter-additional_subnets/ipv4_dynamic_range"></div>
+                    <p class="omnia-title" id="module-parameter-additional-subnets-ipv4-dynamic-range">
+                        <strong>ipv4_dynamic_range</strong>
                     </p>
                     <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">required</span></p>
                 </div>
@@ -97,7 +97,7 @@
             <td>
                 <div class="omnia-indent-desc"></div>
                 <div class="omnia-cell">
-                    <p>The DHCP IP pool range in "start_ip-end_ip" format. It must fall within this subnet, must not overlap another configured DHCP range, and must not contain a static ADMIN_IP in the PXE mapping file. The current precheck does not cross-check the pool against PXE mapping addresses; reserve those addresses outside the pool.</p>
+                    <p>The DHCP IP pool range in "start_ip-end_ip" format. It must fall within this subnet, must not overlap another configured DHCP range, and must not contain a static ADMIN_IPV4 in the PXE mapping file. The current precheck does not cross-check the pool against PXE mapping addresses; reserve those addresses outside the pool. Deprecated name: <code class="docutils literal notranslate"><span class="pre">dynamic_range</span></code>.</p>
                 </div>
             </td>
         </tr>

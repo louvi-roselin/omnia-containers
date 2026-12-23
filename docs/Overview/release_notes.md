@@ -2,6 +2,13 @@
 
 This page summarizes the features, enhancements, and changes introduced in each Omnia release.
 
+## Omnia v2.3.0.0-rc5
+
+| Feature | Description |
+| --- | --- |
+| **Admin Network Dual-Stack Provisioning** | Orchestrator can provision nodes on a dual-stack admin network. Set `admin_addr_mode: "dual-stack"` and the `ipv6_subnet`, `ipv6_netmask_bits`, `primary_oim_admin_ipv6`, and optional `ipv6_router` fields in `network_spec.yml`, and add an `ADMIN_IPV6` value for every node in `pxe_mapping_file.csv`. Nodes still boot over IPv4 and receive the declared IPv6 address after boot. The optional `BMC_IPV6` column holds the iDRAC IPv6 address. `admin_network.dns` and `ntp_servers` accept IPv6 addresses. In this release, the OpenCHAMI HAProxy front end stays IPv4-only, and OpenLDAP remains reachable over IPv6 after you remove the IPv6 value until you remove the Podman IPv6 subnet. For more information, see [Configure Admin Network Dual-Stack](../HowTo/orchestrator/configure_admin_network_dual_stack.md). |
+| **Renamed Admin Network Fields and Mapping Columns** | The admin network IPv4 fields in `network_spec.yml` are renamed to `ipv4_subnet`, `ipv4_netmask_bits`, `primary_oim_admin_ipv4`, `primary_oim_bmc_ipv4`, `ipv4_router`, and `ipv4_dynamic_range`. The `additional_subnets` entries use `ipv4_subnet`, `ipv4_netmask_bits`, `ipv4_router`, and `ipv4_dynamic_range`. The PXE mapping file columns `ADMIN_IP` and `BMC_IP` are renamed to `ADMIN_IPV4` and `BMC_IPV4`. The old names are deprecated and remain accepted for this release only. Validation reports a warning for each old name and fails when a file sets an old name and its new name with different values. For more information, see [Migrate existing input files](../HowTo/orchestrator/configure_admin_network_dual_stack.md#migrate-existing-input-files), [Network Spec](../Reference/Configuration/network_spec.md), and [PXE mapping file](../Reference/SampleFiles/pxe_mapping_file.md). |
+
 ## Omnia v2.3.0.0-rc4
 
 | Feature | Description |

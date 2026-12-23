@@ -41,6 +41,51 @@ or an image absent from Image Build Manager's successful `build_status.yml`.
 Do not edit generated content under `$project_output` to correct an input
 failure.
 
+## Dual-stack admin network validation errors
+
+Dual-stack validation runs in the `validate` phase and stops before any change.
+Each error names the field and the value. Correct the file named in the error
+in `$project_input`, and then rerun the `validate` phase.
+
+### Errors in network_spec.yml
+
+| Error text | Cause and fix |
+| --- | --- |
+| `network_spec: '<field>' is set but admin_addr_mode is 'ipv4-only'; IPv6 fields require admin_addr_mode 'dual-stack'.` | An IPv6 field has a value while the mode is `ipv4-only` or absent. Set `admin_addr_mode: "dual-stack"`, or empty the IPv6 fields. |
+| `network_spec: '<field>' is required when admin_addr_mode is 'dual-stack'.` | `ipv6_subnet`, `ipv6_netmask_bits`, or `primary_oim_admin_ipv6` is empty. Enter a value for each field. |
+| `network_spec: <field> '<value>' must be a global unicast (2000::/3) or unique-local (fc00::/7) IPv6 address.` | The address is not in an accepted class. Use an address from `2000::/3` or `fc00::/7`. |
+| `network_spec: primary_oim_admin_ipv6 '<value>' is not within the admin IPv6 prefix <prefix>.` | The OIM address is outside `ipv6_subnet` and `ipv6_netmask_bits`. Correct the address or the prefix. |
+| `network_spec: admin_network.ipv6_router '<value>' must be a link-local address or a global unicast or unique-local address inside <prefix>.` | The router address is not link-local and is outside the admin prefix. Correct the value, or leave `ipv6_router` empty for an on-link-only network. |
+| `network_spec: admin_network.ipv6_router '<value>' equals primary_oim_admin_ipv6; the router must be a separate host.` | The router and the OIM use the same address. Enter the address of the first-hop router. |
+| `network_spec: admin_network.dns[<index>] '<value>' must be an IPv4 address or a global unicast or unique-local IPv6 address. Hostnames are not accepted: CoreDNS forwarders and resolv.conf nameservers take addresses only.` | A `dns` entry is a hostname or an unaccepted address. Enter an IPv4 address or an accepted IPv6 address. |
+| `network_spec: admin_network.ntp_servers[<index>].address '<value>' must be an IPv4 address, a global unicast or unique-local IPv6 address, or a hostname.` | An `ntp_servers` address has an unaccepted form. Correct the address. |
+| `network_spec: <label>.<old> ('<old value>') and <label>.<new> ('<new value>') are both set with different values; set only <new>.` | A deprecated field and its new name are both set with different values. Remove the deprecated field. |
+
+A deprecated field name is not an error. Validation passes and reports
+`network_spec: <label>.<old> is deprecated; use <label>.<new>. The old name is accepted for this release only.`
+
+### Errors in pxe_mapping_file.csv
+
+| Error text | Cause and fix |
+| --- | --- |
+| `orchestrator_config: admin_addr_mode is 'dual-stack', so every mapping row needs ADMIN_IPV6; it is empty for <rows>.` | The listed rows have no `ADMIN_IPV6` value. Enter a unique address for each row. |
+| `orchestrator_config: Mapping row <row> has ADMIN_IPV6 set but admin_addr_mode is 'ipv4-only'; ADMIN_IPV6 requires 'dual-stack'.` | The mode is `ipv4-only`. Set `admin_addr_mode` to `dual-stack`, or empty the `ADMIN_IPV6` column. |
+| `orchestrator_config: <field> '<value>' at mapping row <row> is not a valid IPv6 address.` | The value is not an IPv6 address. Correct the address. |
+| `orchestrator_config: ADMIN_IPV6 '<value>' at mapping row <row> is not a global unicast or unique-local IPv6 address.` | The address class is not accepted. Use `2000::/3` or `fc00::/7`. |
+| `orchestrator_config: ADMIN_IPV6 '<value>' at mapping row <row> is not within the approved admin IPv6 prefix <prefix>.` | The address is outside `ipv6_subnet`. Use an address inside the prefix. |
+| `orchestrator_config: ADMIN_IPV6 '<value>' at mapping row <row> equals the OIM admin IPv6 '<address>'; node addresses must differ from the OIM address.` | The node uses the OIM address. Assign a different address. |
+| `orchestrator_config: ADMIN_IPV6 '<value>' at mapping row <row> equals admin_network.ipv6_router; the node needs its own address.` | The node uses the router address. Assign a different address. |
+| `orchestrator_config: BMC_IPV6 '<value>' at mapping row <row> is not a global unicast or unique-local IPv6 address.` | The iDRAC address class is not accepted. Use `2000::/3` or `fc00::/7`. |
+| `orchestrator_config: BMC_IPV6 '<value>' at mapping row <row> equals <other>; the iDRAC needs its own address.` | The iDRAC address equals the OIM or router address. Assign a different address. |
+| `orchestrator_config: Duplicate <field>(s) in mapping file: <values>` | An IPv6 address appears twice, including across `ADMIN_IPV6`, `BMC_IPV6`, and `IB_IPV6`. Make each address unique. |
+| `pxe_mapping_file.csv has both <old> and <new>. Use only the new column name (<new>); the old name is deprecated.` | The header contains a deprecated column and its new name. Remove the deprecated column. |
+
+A deprecated column name is not an error. Validation passes and reports
+`pxe_mapping_file.csv uses deprecated column names: <old> (use <new>). The old names are accepted for this release only.`
+
+A row that has `BMC_IPV6` and no `BMC_IPV4` produces a warning that the row is
+left out of `bmc_group_data.csv`. The row remains in the mapping.
+
 ## Provisioning or PXE failure
 
 1. Review the mapping selected by `pxe_mapping_file_path` in

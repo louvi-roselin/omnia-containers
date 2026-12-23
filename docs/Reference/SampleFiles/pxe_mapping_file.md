@@ -22,8 +22,14 @@ Retain every column in this header, including optional columns. Orchestrator
 also accepts the header with the optional `XNAME` column appended:
 
 ```text
-FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IP,BMC_MAC,BMC_IP,IB_NIC_NAME,IB_IPV4,IB_IPV6
+FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IPV4,BMC_MAC,BMC_IPV4,IB_NIC_NAME,IB_IPV4,IB_IPV6,ADMIN_IPV6,BMC_IPV6
 ```
+
+The column names `ADMIN_IP` and `BMC_IP` are deprecated names of `ADMIN_IPV4`
+and `BMC_IPV4`. Orchestrator accepts them for this release only and reports a
+warning that names each old column. A header that contains an old name and its
+new name fails validation. To migrate an existing file, see
+[Configure Admin Network Dual-Stack](../../HowTo/orchestrator/configure_admin_network_dual_stack.md#migrate-existing-input-files).
 
 | Column | Required | Description |
 | --- | --- | --- |
@@ -33,12 +39,14 @@ FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_M
 | `PARENT_SERVICE_TAG` | No | Optional parent-node service tag. Orchestrator does not require this value or validate it against `GROUP_NAME`. |
 | `HOSTNAME` | Yes | Unique lowercase hostname without a domain suffix. |
 | `ADMIN_MAC` | Yes | Unique MAC address of the admin/PXE NIC. |
-| `ADMIN_IP` | Yes | Unique IPv4 address in a configured admin subnet. |
+| `ADMIN_IPV4` | Yes | Unique IPv4 address in a configured admin subnet. Deprecated name: `ADMIN_IP`. |
 | `BMC_MAC` | No | BMC/iDRAC MAC address. |
-| `BMC_IP` | No | BMC/iDRAC IPv4 address. |
+| `BMC_IPV4` | No | BMC/iDRAC IPv4 address. Deprecated name: `BMC_IP`. |
 | `IB_NIC_NAME` | No | InfiniBand NIC FQDD, such as `InfiniBand.Slot.7-1` or `NIC.InfiniBand.1-3`. |
 | `IB_IPV4` | No | InfiniBand IPv4 address for this node's IB interface. |
 | `IB_IPV6` | No | InfiniBand IPv6 address for this node's IB interface. |
+| `ADMIN_IPV6` | Required when `admin_addr_mode` is `dual-stack`; empty otherwise | Unique admin IPv6 address of the node. It must be a global unicast or unique-local address inside the `ipv6_subnet` of `network_spec.yml`, and it must differ from `primary_oim_admin_ipv6` and from `ipv6_router`. Orchestrator applies the address to the node after boot. |
+| `BMC_IPV6` | No | BMC/iDRAC IPv6 address. It must be a global unicast or unique-local address, unique in the file, and different from `primary_oim_admin_ipv6` and `ipv6_router`. When the value is present, the PXE boot utility reaches the iDRAC over IPv6. A row that has `BMC_IPV6` but no `BMC_IPV4` is left out of `bmc_group_data.csv`, and Orchestrator reports a warning. |
 | `XNAME` | No | Optional trailing column. Location-based node identifier. Format: `x<cabinet>c<chassis 0-7>s<slot>b<bmc>n0`. When present, Orchestrator prefers it for node identity resolution. Empty cells are filled sequentially by Orchestrator. |
 
 Kubernetes entries must include the RHEL minor version selected by the
@@ -74,38 +82,51 @@ and ensure that the selected catalog supplies its architecture.
 The sample below uses the functional layers in the default hybrid catalog
 (RHEL 10.2 x86_64 and RHEL 10.0 aarch64). If a different catalog is
 selected, update the functional-group names in the PXE mapping to match the
-selected catalog. Nodes without InfiniBand leave the three IB columns empty.
+selected catalog. Nodes without InfiniBand leave the three IB columns empty. In `ipv4-only` mode, leave `ADMIN_IPV6` and `BMC_IPV6` empty.
 
 ```csv title="pxe_mapping_file.csv"
-FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IP,BMC_MAC,BMC_IP,IB_NIC_NAME,IB_IPV4,IB_IPV6
-slurm_control_node_rhel_10_2_x86_64,grp0,ABCD12,,nid001,02:00:00:00:01:01,172.16.107.52,02:00:00:00:02:01,172.17.107.52,InfiniBand.Slot.7-1,192.168.0.100,fd00:1b::100
-service_kube_node_rhel_10_2_x86_64,grp2,ABFL82,,nid002,02:00:00:00:01:02,172.16.107.56,02:00:00:00:02:02,172.17.107.56,,,
-slurm_node_rhel_10_0_aarch64,grp1,ABCD34,,nid003,02:00:00:00:01:03,172.16.107.43,02:00:00:00:02:03,172.17.107.43,InfiniBand.Slot.7-2,192.168.0.101,fd00:1b::101
-login_compiler_node_rhel_10_0_aarch64,grp8,ABCD78,,nid004,02:00:00:00:01:04,172.16.107.41,02:00:00:00:02:04,172.17.107.41,NIC.InfiniBand.1-1,192.168.0.103,fd00:1b::103
-service_kube_control_plane_rhel_10_2_x86_64,grp3,ABFG79,,nid005,02:00:00:00:01:05,172.16.107.53,02:00:00:00:02:05,172.17.107.53,,,
-os_rhel_10_0_aarch64,grp7,ABEF78,,nid006,02:00:00:00:01:06,172.16.107.61,02:00:00:00:02:06,172.17.107.61,,,
+FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IPV4,BMC_MAC,BMC_IPV4,IB_NIC_NAME,IB_IPV4,IB_IPV6,ADMIN_IPV6,BMC_IPV6
+slurm_control_node_rhel_10_2_x86_64,grp0,ABCD12,,nid001,02:00:00:00:01:01,172.16.107.52,02:00:00:00:02:01,172.17.107.52,InfiniBand.Slot.7-1,192.168.0.100,fd00:1b::100,,
+service_kube_node_rhel_10_2_x86_64,grp2,ABFL82,,nid002,02:00:00:00:01:02,172.16.107.56,02:00:00:00:02:02,172.17.107.56,,,,,
+slurm_node_rhel_10_0_aarch64,grp1,ABCD34,,nid003,02:00:00:00:01:03,172.16.107.43,02:00:00:00:02:03,172.17.107.43,InfiniBand.Slot.7-2,192.168.0.101,fd00:1b::101,,
+login_compiler_node_rhel_10_0_aarch64,grp8,ABCD78,,nid004,02:00:00:00:01:04,172.16.107.41,02:00:00:00:02:04,172.17.107.41,NIC.InfiniBand.1-1,192.168.0.103,fd00:1b::103,,
+service_kube_control_plane_rhel_10_2_x86_64,grp3,ABFG79,,nid005,02:00:00:00:01:05,172.16.107.53,02:00:00:00:02:05,172.17.107.53,,,,,
+os_rhel_10_0_aarch64,grp7,ABEF78,,nid006,02:00:00:00:01:06,172.16.107.61,02:00:00:00:02:06,172.17.107.61,,,,,
 ```
 
 The following sample includes the optional `XNAME` column, as written by
 Magellan discovery:
 
 ```csv title="pxe_mapping_file.csv (with XNAME from Magellan)"
-FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IP,BMC_MAC,BMC_IP,IB_NIC_NAME,IB_IPV4,IB_IPV6,XNAME
-slurm_node_rhel_10_0_x86_64,SU1,ABC1234,,nid001,02:00:00:00:01:01,172.16.107.52,02:00:00:00:02:01,172.17.107.52,InfiniBand.Slot.7-1,192.168.0.100,fd00:1b::100,x1000c0s0b1n0
-slurm_node_rhel_10_0_x86_64,SU1,DEF5678,,nid002,02:00:00:00:01:02,172.16.107.53,02:00:00:00:02:02,172.17.107.53,InfiniBand.Slot.7-1,192.168.0.101,fd00:1b::101,x1000c0s0b2n0
-slurm_control_node_rhel_10_0_x86_64,SU2,JKL3456,,nid003,02:00:00:00:01:03,172.16.107.80,02:00:00:00:02:03,172.17.107.80,,,,x1001c0s0b1n0
+FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IPV4,BMC_MAC,BMC_IPV4,IB_NIC_NAME,IB_IPV4,IB_IPV6,ADMIN_IPV6,BMC_IPV6,XNAME
+slurm_node_rhel_10_0_x86_64,SU1,ABC1234,,nid001,02:00:00:00:01:01,172.16.107.52,02:00:00:00:02:01,172.17.107.52,InfiniBand.Slot.7-1,192.168.0.100,fd00:1b::100,,,x1000c0s0b1n0
+slurm_node_rhel_10_0_x86_64,SU1,DEF5678,,nid002,02:00:00:00:01:02,172.16.107.53,02:00:00:00:02:02,172.17.107.53,InfiniBand.Slot.7-1,192.168.0.101,fd00:1b::101,,,x1000c0s0b2n0
+slurm_control_node_rhel_10_0_x86_64,SU2,JKL3456,,nid003,02:00:00:00:01:03,172.16.107.80,02:00:00:00:02:03,172.17.107.80,,,,,,x1001c0s0b1n0
+```
+
+The following sample is for a `dual-stack` admin network. Every row has an
+`ADMIN_IPV6` value, and one row has an iDRAC IPv6 address:
+
+```csv title="pxe_mapping_file.csv (dual-stack)"
+FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IPV4,BMC_MAC,BMC_IPV4,IB_NIC_NAME,IB_IPV4,IB_IPV6,ADMIN_IPV6,BMC_IPV6
+slurm_control_node_rhel_10_2_x86_64,grp0,ABCD12,,nid001,02:00:00:00:01:01,172.16.107.52,02:00:00:00:02:01,172.17.107.52,,,,fd00:40:7::52,
+slurm_node_rhel_10_0_aarch64,grp1,ABCD34,,nid003,02:00:00:00:01:03,172.16.107.43,02:00:00:00:02:03,172.17.107.43,,,,fd00:40:7::43,fd00:50:7::43
 ```
 
 ## Validation rules
 
 The current Orchestrator input validator checks:
 
-- Exact presence, spelling, case, and order of all 12 canonical headers,
-  optionally followed by the `XNAME` header.
+- The nine required columns (`FUNCTIONAL_GROUP_NAME` to `BMC_IPV4`) are
+  present. Orchestrator reports a column that is not in the canonical header,
+  and a repeated column. The optional `XNAME` column
+  can follow the canonical columns.
 - Required values for `FUNCTIONAL_GROUP_NAME`, `GROUP_NAME`, `HOSTNAME`,
-  `ADMIN_MAC`, and `ADMIN_IP`; `SERVICE_TAG` may be empty.
+  `ADMIN_MAC`, and `ADMIN_IPV4`; `SERVICE_TAG` may be empty.
 - Uniqueness of nonempty `SERVICE_TAG`, `HOSTNAME`, normalized `ADMIN_MAC`,
-  `ADMIN_IP`, nonempty `IB_IPV4`, and nonempty `IB_IPV6` values.
+  `ADMIN_IPV4`, nonempty `IB_IPV4`, nonempty `IB_IPV6`, nonempty `ADMIN_IPV6`,
+  and nonempty `BMC_IPV6` values. One IPv6 address cannot appear in two of
+  `ADMIN_IPV6`, `BMC_IPV6`, and `IB_IPV6`.
 - MAC and IPv4 syntax for the applicable required and optional fields.
 - Valid IPv4 format for `IB_IPV4` when present; valid IPv6 format for
   `IB_IPV6` when present.
@@ -116,7 +137,14 @@ The current Orchestrator input validator checks:
 - Functional-group syntax, supported logical-group combinations,
   Slurm/compiler architecture compatibility, and catalog-managed role
   compatibility when the catalog is available.
-- Membership of `ADMIN_IP` values in the primary or additional admin subnets
+- In `dual-stack` mode, every row has an `ADMIN_IPV6` value. In `ipv4-only` mode,
+  `ADMIN_IPV6` must be empty.
+- Each `ADMIN_IPV6` value is a valid global unicast or unique-local IPv6
+  address inside the admin `ipv6_subnet`, and it differs from
+  `primary_oim_admin_ipv6` and `ipv6_router`.
+- Each `BMC_IPV6` value is a valid global unicast or unique-local IPv6 address
+  that differs from `primary_oim_admin_ipv6` and `ipv6_router`.
+- Membership of `ADMIN_IPV4` values in the primary or additional admin subnets
   from the Orchestrator `network_spec.yml`.
 - When the mapping includes an `XNAME` column, each non-empty value must match
   the format `x<cabinet 1-4 digits>c<chassis 0-7>s<slot digits>b<BMC digits>n0`.

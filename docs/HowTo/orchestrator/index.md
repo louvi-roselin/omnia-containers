@@ -218,6 +218,7 @@ readiness, provisioning, and conditional PXE boot. Cleanup, upgrade, and rollbac
 | [Configure InfiniBand](configure_infiniband.md) | Configure the InfiniBand network and node interface mappings (IPv4-only, dual-stack, IPv6-only). |
 | [Migrate IPoIB to Dual-Stack](configure_infiniband_ipv6_upgrade.md) | Migrate an existing IPv4-only cluster to dual-stack (IPv4 + IPv6) IPoIB. |
 | [Configure Cluster DNS](configure_cluster_dns.md) | Enable or disable CoreDNS for provisioned nodes. |
+| [Configure Admin Network Dual-Stack](configure_admin_network_dual_stack.md) | Provision nodes on a dual-stack (IPv4 + IPv6) admin network. |
 | [Configure Multi-Subnet DHCP](configure_multi_subnet_dhcp.md) | Add DHCP-relay subnets to the admin network. |
 | [Configure PXE Boot](configure_pxe_boot.md) | Start mapped nodes through the Orchestrator PXE-boot workflow. |
 

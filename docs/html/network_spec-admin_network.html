@@ -50,9 +50,29 @@
             <td>
                 <div class="omnia-indent"></div>
                 <div class="omnia-cell">
-                    <div class="ansibleOptionAnchor" id="parameter-admin_network/subnet"></div>
-                    <p class="omnia-title" id="module-parameter-admin-network-subnet">
-                        <strong>subnet</strong>
+                    <div class="ansibleOptionAnchor" id="parameter-admin_network/admin_addr_mode"></div>
+                    <p class="omnia-title" id="module-parameter-admin-network-admin-addr-mode">
+                        <strong>admin_addr_mode</strong>
+                    </p>
+                    <p class="omnia-type-line"><span class="omnia-type">string</span></p>
+                </div>
+            </td>
+            <td>
+                <div class="omnia-indent-desc"></div>
+                <div class="omnia-cell">
+                    <p>Admin network addressing mode. Accepted values: <code class="docutils literal notranslate"><span class="pre">ipv4-only</span></code> and <code class="docutils literal notranslate"><span class="pre">dual-stack</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">ipv4-only</span></code>. The value <code class="docutils literal notranslate"><span class="pre">ipv6-only</span></code> is not supported for the admin network.</p>
+                    <p>The <code class="docutils literal notranslate"><span class="pre">dual-stack</span></code> mode requires <code class="docutils literal notranslate"><span class="pre">ipv6_subnet</span></code>, <code class="docutils literal notranslate"><span class="pre">ipv6_netmask_bits</span></code>, and <code class="docutils literal notranslate"><span class="pre">primary_oim_admin_ipv6</span></code>.</p>
+                    <p><b>Example value:</b> <code class="docutils literal notranslate"><span class="pre">ipv4-only</span></code></p>
+                </div>
+            </td>
+        </tr>
+        <tr class="row-odd">
+            <td>
+                <div class="omnia-indent"></div>
+                <div class="omnia-cell">
+                    <div class="ansibleOptionAnchor" id="parameter-admin_network/ipv4_subnet"></div>
+                    <p class="omnia-title" id="module-parameter-admin-network-ipv4-subnet">
+                        <strong>ipv4_subnet</strong>
                     </p>
                     <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">required</span></p>
                 </div>
@@ -60,18 +80,18 @@
             <td>
                 <div class="omnia-indent-desc"></div>
                 <div class="omnia-cell">
-                    <p>The canonical IPv4 network address for the admin network. It must not overlap another primary or additional admin subnet, or the optional InfiniBand subnet.</p>
+                    <p>The canonical IPv4 network address for the admin network. It must not overlap another primary or additional admin subnet, or the optional InfiniBand subnet. Deprecated name: <code class="docutils literal notranslate"><span class="pre">subnet</span></code>.</p>
                     <p><b>Example value:</b> <code class="docutils literal notranslate"><span class="pre">172.16.107.0</span></code></p>
                 </div>
             </td>
         </tr>
-        <tr class="row-odd">
+        <tr class="row-even">
             <td>
                 <div class="omnia-indent"></div>
                 <div class="omnia-cell">
-                    <div class="ansibleOptionAnchor" id="parameter-admin_network/netmask_bits"></div>
-                    <p class="omnia-title" id="module-parameter-admin-network-netmask-bits">
-                        <strong>netmask_bits</strong>
+                    <div class="ansibleOptionAnchor" id="parameter-admin_network/ipv4_netmask_bits"></div>
+                    <p class="omnia-title" id="module-parameter-admin-network-ipv4-netmask-bits">
+                        <strong>ipv4_netmask_bits</strong>
                     </p>
                     <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">required</span></p>
                 </div>
@@ -79,18 +99,18 @@
             <td>
                 <div class="omnia-indent-desc"></div>
                 <div class="omnia-cell">
-                    <p>The number of bits in the subnet mask.</p>
+                    <p>The number of bits in the IPv4 subnet mask. Deprecated name: <code class="docutils literal notranslate"><span class="pre">netmask_bits</span></code>.</p>
                     <p><b>Example value:</b> <code class="docutils literal notranslate"><span class="pre">24</span></code></p>
                 </div>
             </td>
         </tr>
-        <tr class="row-even">
+        <tr class="row-odd">
             <td>
                 <div class="omnia-indent"></div>
                 <div class="omnia-cell">
-                    <div class="ansibleOptionAnchor" id="parameter-admin_network/primary_oim_admin_ip"></div>
-                    <p class="omnia-title" id="module-parameter-admin-network-primary-oim-admin-ip">
-                        <strong>primary_oim_admin_ip</strong>
+                    <div class="ansibleOptionAnchor" id="parameter-admin_network/primary_oim_admin_ipv4"></div>
+                    <p class="omnia-title" id="module-parameter-admin-network-primary-oim-admin-ipv4">
+                        <strong>primary_oim_admin_ipv4</strong>
                     </p>
                     <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">required</span></p>
                 </div>
@@ -98,18 +118,18 @@
             <td>
                 <div class="omnia-indent-desc"></div>
                 <div class="omnia-cell">
-                    <p>The OIM admin IPv4 address. It must belong to the primary admin subnet and remain outside that subnet's dynamic range.</p>
+                    <p>The OIM admin IPv4 address. It must belong to the primary admin subnet and remain outside that subnet's dynamic range. Deprecated name: <code class="docutils literal notranslate"><span class="pre">primary_oim_admin_ip</span></code>.</p>
                     <p><b>Example value:</b> <code class="docutils literal notranslate"><span class="pre">172.16.107.254</span></code></p>
                 </div>
             </td>
         </tr>
-        <tr class="row-odd">
+        <tr class="row-even">
             <td>
                 <div class="omnia-indent"></div>
                 <div class="omnia-cell">
-                    <div class="ansibleOptionAnchor" id="parameter-admin_network/primary_oim_bmc_ip"></div>
-                    <p class="omnia-title" id="module-parameter-admin-network-primary-oim-bmc-ip">
-                        <strong>primary_oim_bmc_ip</strong>
+                    <div class="ansibleOptionAnchor" id="parameter-admin_network/primary_oim_bmc_ipv4"></div>
+                    <p class="omnia-title" id="module-parameter-admin-network-primary-oim-bmc-ipv4">
+                        <strong>primary_oim_bmc_ipv4</strong>
                     </p>
                     <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">required</span></p>
                 </div>
@@ -117,18 +137,18 @@
             <td>
                 <div class="omnia-indent-desc"></div>
                 <div class="omnia-cell">
-                    <p>The OIM BMC/iDRAC IP address. Specify an IPv4 address to include the OIM in the generated BMC group data consumed by iDRAC telemetry. Set the value to an empty string to exclude the OIM. A non-empty value must differ from every OIM admin address and remain outside every configured DHCP range.</p>
+                    <p>The OIM BMC/iDRAC IPv4 address. Specify an IPv4 address to include the OIM in the generated BMC group data consumed by iDRAC telemetry. Set the value to an empty string to exclude the OIM. A non-empty value must differ from every OIM admin address and remain outside every configured DHCP range. Deprecated name: <code class="docutils literal notranslate"><span class="pre">primary_oim_bmc_ip</span></code>.</p>
                     <p><b>Example value:</b> <code class="docutils literal notranslate"><span class="pre">""</span></code></p>
                 </div>
             </td>
         </tr>
-        <tr class="row-even">
+        <tr class="row-odd">
             <td>
                 <div class="omnia-indent"></div>
                 <div class="omnia-cell">
-                    <div class="ansibleOptionAnchor" id="parameter-admin_network/router"></div>
-                    <p class="omnia-title" id="module-parameter-admin-network-router">
-                        <strong>router</strong>
+                    <div class="ansibleOptionAnchor" id="parameter-admin_network/ipv4_router"></div>
+                    <p class="omnia-title" id="module-parameter-admin-network-ipv4-router">
+                        <strong>ipv4_router</strong>
                     </p>
                     <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">required</span></p>
                 </div>
@@ -136,8 +156,27 @@
             <td>
                 <div class="omnia-indent-desc"></div>
                 <div class="omnia-cell">
-                    <p>In connected deployments, the router field should typically be set to the external rack gateway, such as a SONiC switch, which provides connectivity beyond the rack network. In air-gapped deployments, the router field can be set to the OIM’s IP address if the OIM is acting as the rack gateway. If another dedicated router or gateway is available, its IP address should be specified instead. The configured value must belong to this subnet and is advertised to nodes via DHCP as their default gateway.</p>
-                    <p><b>Example value: </b> <code class="docutils literal notranslate"><span class="pre">172.16.107.254</span></code></p>
+                    <p>In connected deployments, set this field to the external rack gateway, such as a SONiC switch, which provides connectivity beyond the rack network. In air-gapped deployments, you can set this field to the OIM's IP address if the OIM acts as the rack gateway. If another dedicated router or gateway is available, specify its IP address instead. The value must belong to this subnet. DHCP advertises it to nodes as their default gateway. Deprecated name: <code class="docutils literal notranslate"><span class="pre">router</span></code>.</p>
+                    <p><b>Example value:</b> <code class="docutils literal notranslate"><span class="pre">172.16.107.254</span></code></p>
+                </div>
+            </td>
+        </tr>
+        <tr class="row-even">
+            <td>
+                <div class="omnia-indent"></div>
+                <div class="omnia-cell">
+                    <div class="ansibleOptionAnchor" id="parameter-admin_network/ipv4_dynamic_range"></div>
+                    <p class="omnia-title" id="module-parameter-admin-network-ipv4-dynamic-range">
+                        <strong>ipv4_dynamic_range</strong>
+                    </p>
+                    <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">required</span></p>
+                </div>
+            </td>
+            <td>
+                <div class="omnia-indent-desc"></div>
+                <div class="omnia-cell">
+                    <p>An ordered start-end IPv4 range contained by this subnet. It must not contain the OIM admin or BMC address and must not overlap another configured DHCP range. The current precheck does not cross-check the pool against PXE mapping addresses; reserve static node addresses outside the pool. Deprecated name: <code class="docutils literal notranslate"><span class="pre">dynamic_range</span></code>.</p>
+                    <p><b>Example value:</b> <code class="docutils literal notranslate"><span class="pre">172.16.107.201-172.16.107.250</span></code></p>
                 </div>
             </td>
         </tr>
@@ -145,22 +184,79 @@
             <td>
                 <div class="omnia-indent"></div>
                 <div class="omnia-cell">
-                    <div class="ansibleOptionAnchor" id="parameter-admin_network/dynamic_range"></div>
-                    <p class="omnia-title" id="module-parameter-admin-network-dynamic-range">
-                        <strong>dynamic_range</strong>
+                    <div class="ansibleOptionAnchor" id="parameter-admin_network/ipv6_subnet"></div>
+                    <p class="omnia-title" id="module-parameter-admin-network-ipv6-subnet">
+                        <strong>ipv6_subnet</strong>
                     </p>
-                    <p class="omnia-type-line"><span class="omnia-type">string</span> / <span class="omnia-required">required</span></p>
+                    <p class="omnia-type-line"><span class="omnia-type">string</span></p>
                 </div>
             </td>
             <td>
                 <div class="omnia-indent-desc"></div>
                 <div class="omnia-cell">
-                    <p>An ordered start-end IPv4 range contained by this subnet. It must not contain the OIM admin or BMC address and must not overlap another configured DHCP range. The current precheck does not cross-check the pool against PXE mapping addresses; reserve static node addresses outside the pool.</p>
-                    <p><b>Example value:</b> <code class="docutils literal notranslate"><span class="pre">172.16.107.201-172.16.107.250</span></code></p>
+                    <p>The IPv6 prefix of the admin network. Required when <code class="docutils literal notranslate"><span class="pre">admin_addr_mode</span></code> is <code class="docutils literal notranslate"><span class="pre">dual-stack</span></code>. Must be a global unicast (<code class="docutils literal notranslate"><span class="pre">2000::/3</span></code>) or unique-local (<code class="docutils literal notranslate"><span class="pre">fc00::/7</span></code>) address. Leave empty in <code class="docutils literal notranslate"><span class="pre">ipv4-only</span></code> mode.</p>
+                    <p><b>Example value:</b> <code class="docutils literal notranslate"><span class="pre">fd00:40:7::</span></code></p>
                 </div>
             </td>
         </tr>
         <tr class="row-even">
+            <td>
+                <div class="omnia-indent"></div>
+                <div class="omnia-cell">
+                    <div class="ansibleOptionAnchor" id="parameter-admin_network/ipv6_netmask_bits"></div>
+                    <p class="omnia-title" id="module-parameter-admin-network-ipv6-netmask-bits">
+                        <strong>ipv6_netmask_bits</strong>
+                    </p>
+                    <p class="omnia-type-line"><span class="omnia-type">string</span></p>
+                </div>
+            </td>
+            <td>
+                <div class="omnia-indent-desc"></div>
+                <div class="omnia-cell">
+                    <p>The IPv6 prefix length, from 64 to 120. Required when <code class="docutils literal notranslate"><span class="pre">admin_addr_mode</span></code> is <code class="docutils literal notranslate"><span class="pre">dual-stack</span></code>. Leave empty in <code class="docutils literal notranslate"><span class="pre">ipv4-only</span></code> mode.</p>
+                    <p><b>Example value:</b> <code class="docutils literal notranslate"><span class="pre">64</span></code></p>
+                </div>
+            </td>
+        </tr>
+        <tr class="row-odd">
+            <td>
+                <div class="omnia-indent"></div>
+                <div class="omnia-cell">
+                    <div class="ansibleOptionAnchor" id="parameter-admin_network/primary_oim_admin_ipv6"></div>
+                    <p class="omnia-title" id="module-parameter-admin-network-primary-oim-admin-ipv6">
+                        <strong>primary_oim_admin_ipv6</strong>
+                    </p>
+                    <p class="omnia-type-line"><span class="omnia-type">string</span></p>
+                </div>
+            </td>
+            <td>
+                <div class="omnia-indent-desc"></div>
+                <div class="omnia-cell">
+                    <p>The OIM IPv6 address on the admin network. Required when <code class="docutils literal notranslate"><span class="pre">admin_addr_mode</span></code> is <code class="docutils literal notranslate"><span class="pre">dual-stack</span></code>. Must be a global unicast or unique-local address inside <code class="docutils literal notranslate"><span class="pre">ipv6_subnet</span></code>. Use the same address as <code class="docutils literal notranslate"><span class="pre">SYSTEM_ADMIN_NIC_IPV6</span></code> in <code class="docutils literal notranslate"><span class="pre">omnia.env</span></code>. Leave empty in <code class="docutils literal notranslate"><span class="pre">ipv4-only</span></code> mode.</p>
+                    <p><b>Example value:</b> <code class="docutils literal notranslate"><span class="pre">fd00:40:7::253</span></code></p>
+                </div>
+            </td>
+        </tr>
+        <tr class="row-even">
+            <td>
+                <div class="omnia-indent"></div>
+                <div class="omnia-cell">
+                    <div class="ansibleOptionAnchor" id="parameter-admin_network/ipv6_router"></div>
+                    <p class="omnia-title" id="module-parameter-admin-network-ipv6-router">
+                        <strong>ipv6_router</strong>
+                    </p>
+                    <p class="omnia-type-line"><span class="omnia-type">string</span></p>
+                </div>
+            </td>
+            <td>
+                <div class="omnia-indent-desc"></div>
+                <div class="omnia-cell">
+                    <p>Optional. The IPv6 default route for dual-stack nodes: a link-local address, or a global unicast or unique-local address inside <code class="docutils literal notranslate"><span class="pre">ipv6_subnet</span></code>. The value must differ from <code class="docutils literal notranslate"><span class="pre">primary_oim_admin_ipv6</span></code>. An empty value means on-link only: nodes receive no IPv6 default route.</p>
+                    <p><b>Example value:</b> <code class="docutils literal notranslate"><span class="pre">fe80::1</span></code></p>
+                </div>
+            </td>
+        </tr>
+        <tr class="row-odd">
             <td>
                 <div class="omnia-indent"></div>
                 <div class="omnia-cell">
@@ -174,12 +270,12 @@
             <td>
                 <div class="omnia-indent-desc"></div>
                 <div class="omnia-cell">
-                    <p>The list of external DNS server IP addresses for the admin network.</p>
+                    <p>The list of external DNS servers to which the OIM DNS service forwards queries. Each entry is an IPv4 address or a global unicast or unique-local IPv6 address. Hostnames are not accepted.</p>
                     <p><b>Example value:</b> <code class="docutils literal notranslate"><span class="pre">[]</span></code></p>
                 </div>
             </td>
         </tr>
-        <tr class="row-odd">
+        <tr class="row-even">
             <td>
                 <div class="omnia-indent"></div>
                 <div class="omnia-cell">
@@ -193,12 +289,12 @@
             <td>
                 <div class="omnia-indent-desc"></div>
                 <div class="omnia-cell">
-                    <p>The list of NTP servers for the admin network. Each NTP server entry should include address (IP address or hostname) and type (server or pool).</p>
+                    <p>The list of NTP servers for the admin network. Each NTP server entry must include <code class="docutils literal notranslate"><span class="pre">address</span></code> and <code class="docutils literal notranslate"><span class="pre">type</span></code> (<code class="docutils literal notranslate"><span class="pre">server</span></code> or <code class="docutils literal notranslate"><span class="pre">pool</span></code>).</p>
                     <p><b>Example value:</b> <code class="docutils literal notranslate"><span class="pre">[]</span></code></p>
                 </div>
             </td>
         </tr>
-        <tr class="row-even">
+        <tr class="row-odd">
             <td>
                 <div class="omnia-indent"></div>
                 <div class="omnia-indent"></div>
@@ -214,11 +310,11 @@
                 <div class="omnia-indent-desc"></div>
                 <div class="omnia-indent-desc"></div>
                 <div class="omnia-cell">
-                    <p>IP address or hostname of the NTP server.</p>
+                    <p>An IPv4 address, a global unicast or unique-local IPv6 address, or a hostname of the NTP server.</p>
                 </div>
             </td>
         </tr>
-        <tr class="row-odd">
+        <tr class="row-even">
             <td>
                 <div class="omnia-indent"></div>
                 <div class="omnia-indent"></div>
