@@ -23,6 +23,9 @@ on the OIM, set `gitlab_runner_mode: "oim"` instead. In that case, you do not
 need the runner steps on this page. See
 [Deploy the runner on the OIM](configure_external_gitlab.md#deploy-the-runner-on-the-oim).
 
+For an internal laboratory host, see
+[Prepare a Lab GitLab Host for BuildStreaM](prepare_lab_gitlab_host.md).
+
 This page does not cover the generation of certificates. It also does not
 replace the GitLab and GitLab Runner documentation. After you complete these
 steps, continue with [Configure an External GitLab for BuildStreaM](configure_external_gitlab.md).
