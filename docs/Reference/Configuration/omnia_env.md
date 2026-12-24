@@ -134,7 +134,7 @@ The following table lists the outcome for each situation:
 | You enter any other answer | Setup does not change the network and continues. |
 | Standard input is closed or is not a terminal | Setup counts this as a skip, never as consent. Setup does not change the network and continues. |
 | The network already has an IPv6 subnet | Setup accepts the subnet as it is, whoever added it. Setup does not prompt, change, replace, remove, or check the subnet for overlap. |
-| The network has the `ipv6_enabled` flag but no IPv6 subnet | Setup treats the network as not enabled and prompts. |
+| The network has the `ipv6_enabled` flag but no IPv6 subnet | Setup treats the network as not enabled, prints a note that names the flag, and prompts. When you enter `y`, setup adds the subnet and repairs the network. For the repair steps, see [Set up the OIM](../../HowTo/main/setup_oim.md#troubleshooting). |
 
 When setup does not change the network, the summary shows the following line. The text in parentheses is `operator declined` or `non-interactive run`:
 

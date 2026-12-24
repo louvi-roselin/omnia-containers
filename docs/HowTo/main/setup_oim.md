@@ -55,7 +55,7 @@ environment. Use this command to set up the Omnia Infrastructure Manager
     - Checks `/etc/hosts` for unmarked lines that map the OIM name to an address other than the declared addresses, or that list the OIM name only as a later alias.
     - Stops before any change when a validation error exists. Setup reports all errors together.
     - Writes the managed `/etc/hosts` lines for the OIM name. The lines carry the IPv4 address and, when you set it, the IPv6 address.
-    - Asks `Enable IPv6 on the default Podman network? [y/N]` when you set `SYSTEM_ADMIN_NIC_IPV6` and the network has no IPv6. Setup first prints a warning about IPv6 forwarding, Router Advertisement acceptance, and container redeployment. Enter `y` to add the subnet `fd00:88::/64`. Any other answer, or a run without a terminal, skips the change. Setup does not prompt when the network already has an IPv6 subnet.
+    - Asks `Enable IPv6 on the default Podman network? [y/N]` when you set `SYSTEM_ADMIN_NIC_IPV6` and the network has no IPv6 subnet, including a network that has only the `ipv6_enabled` flag. Setup first prints a warning about IPv6 forwarding, Router Advertisement acceptance, and container redeployment. Enter `y` to add the subnet `fd00:88::/64`. Any other answer, or a run without a terminal, skips the change. Setup does not prompt when the network already has an IPv6 subnet.
     - Creates `<OMNIA_DATA_PATH>`, `<OMNIA_DATA_PATH>/.data`, and the virtual
       environment at `OMNIA_VENV_PATH`.
     - Upgrades `pip`, `setuptools`, and `wheel` in the virtual environment.
@@ -154,7 +154,27 @@ After you enable the IPv6 subnet, redeploy the modules that publish container po
 - **A subnet collision is reported**: The error reads `SYSTEM_ADMIN_NIC_IPV6 (<address>) is in subnet <network> which overlaps Podman reserved subnet fd00:88::/64`. Set an admin IPv6 address whose /64 network does not overlap `fd00:88::/64`.
 - **`/etc/hosts` has a conflicting line**: The error reads `/etc/hosts contains operator-managed entries for <OIM name> that conflict with the declared addresses`, and setup lists each line with the expected address. Correct or remove the listed lines, and then run setup again. Setup changes nothing in `/etc/hosts` until you do. The error also appears when a line lists the OIM name only as a later alias, for example `172.16.107.254 gateway oim.omnia.cluster`. Put the OIM name first on that line.
 - **The Podman IPv6 subnet is not added**: The setup summary shows `Podman IPv6: IPv6 is declared but the Podman network was not changed (operator declined)`. You entered an answer other than `y`. When setup ran without a terminal, the text in parentheses is `non-interactive run`. Run setup again from a terminal and enter `y`.
-- **A deploy reports `The default Podman network does not have an IPv6 subnet.`**: The IPv6 value is set, but the default Podman network has no IPv6 subnet because you declined or skipped the prompt. Run setup again, enter `y`, and redeploy the module. When the message says that the network has `ipv6_enabled` set but no IPv6 subnet, add an IPv6 subnet, for example `fd00:88::/64`, to `/etc/containers/networks/podman.json`, or remove the flag-only configuration. Then restart the containers and run setup again.
+- **A deploy reports `The default Podman network does not have an IPv6 subnet.`**: The IPv6 value is set, but the default Podman network has no IPv6 subnet because you declined or skipped the prompt. Run setup again, enter `y`, and redeploy the module.
+
+    When the message says that the network has `ipv6_enabled` set but no IPv6 subnet, the network carries the flag but no subnet, so containers cannot get IPv6 addresses. Setup treats this network as not enabled and repairs it. To repair the network with setup, complete the following steps:
+
+    1. Run setup again from a terminal:
+
+        ```bash title="Run on: OIM host"
+        ./omnia.sh --setup-venv
+        ```
+
+        Setup prints a note that the network has `ipv6_enabled` set but no IPv6 subnet, and then asks `Enable IPv6 on the default Podman network? [y/N]`.
+
+    2. Enter `y`. Setup adds the subnet `fd00:88::/64` to the network that carries the flag and keeps the IPv4 subnet. A run without a terminal does not repair the network.
+
+    3. Redeploy the module, for example:
+
+        ```bash title="Run on: OIM host"
+        ./omnia.sh --run repo_manager --tags prepare
+        ```
+
+    Alternatively, add an IPv6 subnet to `/etc/containers/networks/podman.json`, or remove the flag-only configuration. Then restart the containers and run setup again.
 - **Python is unavailable or older than 3.12**: Install a supported Python
   version and rerun setup.
 - **Setup was interrupted**: Rerun `./omnia.sh --setup-venv`; Main reports that
