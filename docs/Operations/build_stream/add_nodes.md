@@ -38,6 +38,17 @@ does not create a new-node-only inventory from the changed rows.
     Replace the placeholders with values for the target hardware and a
     functional-group name present in the selected catalog.
 
+    !!! note
+
+        The restart stage reads the node addresses by column name. It reads
+        `ADMIN_IPV4` and `BMC_IPV4`, and it still accepts `ADMIN_IP` and
+        `BMC_IP` in this release. A header that contains both an old and a
+        canonical name stops the run. A row without a usable `BMC_IPV4` address,
+        for example a row that has only a `BMC_IPV6` address, also stops the
+        restart before BuildStreaM registers any node. The message names the row
+        by service tag. For more information, see
+        [BuildStreaM Issues](../../Troubleshooting/build_stream/build_stream.md#restart-stage-rejects-the-mapping-file-or-the-aarch64-host-setting).
+
 2. Open **Build** -> **Pipelines**. Confirm that the commit started the deploy
    parent pipeline.
 

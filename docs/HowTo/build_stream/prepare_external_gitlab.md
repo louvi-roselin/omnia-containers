@@ -51,9 +51,9 @@ before you run the commands.
 
 | Variable | Value | Used on | Description |
 |---|---|---|---|
-| `GITLAB_HOST` | Your value | GitLab host, runner host, OIM | IP address or host name of the GitLab server. The certificate file names and the URL must match it. |
+| `GITLAB_HOST` | Your value | GitLab host, runner host, OIM | IP address or host name of the GitLab server. The certificate file names and the URL must match it. To use an IPv6 address in `gitlab_external_url`, write it in brackets. |
 | `GROUP_NAME` | Sample: `omnia-lab` | GitLab host, runner host, OIM | Name of the GitLab group that holds the Omnia project. Use a valid GitLab group path in lowercase, without spaces. It must equal `gitlab_project_namespace`. |
-| `OIM_IP` | `<OIM_IP>` | Runner host, OIM | IP address of the OIM. The runner must reach `OIM_IP:8010`. |
+| `OIM_IP` | `<OIM_IP>` | Runner host, OIM | IP address of the OIM. The runner must reach `OIM_IP:8010`. You can use it as the value of `build_stream_host`. If you do, `SYSTEM_OIM_HOSTNAME` must be set in `omnia.env`, because pipelines call the API by hostname. |
 | `GROUP_ID` | From step B3 | Runner host | ID of the group in `GROUP_NAME`. |
 | `TOKEN` | From step B1 | GitLab host | Personal access token. Never store it in a file. |
 
@@ -272,12 +272,13 @@ Perform these steps on the OIM, as root.
 
 2. Edit `build_stream_config.yml` in
    `$OMNIA_DATA_PATH/build_stream/input/<project>/`. Replace `<GITLAB_HOST>`,
-   `<OIM_IP>`, and the namespace with your values. The namespace must equal
+   `<OIM_IP>`, and the namespace with your values. The `build_stream_host_ip`
+   parameter is removed, and `build_stream_host` replaces it. The namespace must equal
    `GROUP_NAME`.
 
     ```yaml title="File: /opt/omnia/build_stream/input/project_default/build_stream_config.yml"
     enable_build_stream: true
-    build_stream_host_ip: "<OIM_IP>"
+    build_stream_host: "<OIM_IP>"
     gitlab_mode: "external"
     gitlab_external_url: "https://<GITLAB_HOST>"
     gitlab_project_namespace: "omnia-lab"

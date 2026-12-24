@@ -63,13 +63,13 @@ $OMNIA_DATA_PATH/build_stream/output/project_default/build_stream_status.yml
 | Field | Purpose |
 |---|---|
 | `overall_status` | The current writer records `prepared` after infrastructure preparation. |
-| `build_stream_host` | Configured BSM host address. |
+| `build_stream_host` | API hostname. It is the `build_stream_host` value from `build_stream_config.yml` when that value is a hostname. Otherwise, it is the OIM canonical name (`SYSTEM_OIM_HOSTNAME`). An address in the configuration is never written here. Consumers bracket an IPv6 literal in a URL. |
 | `build_stream_port` | Configured BSM port. |
 | `gitlab_mode` | Configured GitLab mode: `hosted` or `external`. |
-| `gitlab_host` | Configured GitLab host. Empty when you do not set it, as in `external` mode. |
+| `gitlab_host` | Configured GitLab host: a hostname or an IPv4 address in `hosted` mode. Empty when you do not set it, as in `external` mode. |
 | `gitlab_https_port` | Configured GitLab HTTPS port. The default is `443`. In `external` mode, the port belongs to `gitlab_external_url`. |
 | `gitlab_url` | Computed GitLab base URL. In `hosted` mode, it is `https://<gitlab_host>:<gitlab_https_port>`. In `external` mode, it is the value of `gitlab_external_url`. |
-| `bsm_api_url` | Computed BSM HTTPS base URL. |
+| `bsm_api_url` | Computed BSM HTTPS base URL, `https://<build_stream_host>:<build_stream_port>`, with the API hostname and never an address. The field is empty after `prepare`. The `execute` step writes it after the `BSM_API_CERT` value that the GitLab runner holds matches the certificate that the OIM serves. Show it only when it is set. |
 
 The source does not generate `pipeline_status.yml` or
 `catalog_manifest.yml` in the BuildStreaM project output directory.

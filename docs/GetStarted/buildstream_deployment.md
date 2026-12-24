@@ -96,7 +96,7 @@ available.
   configured in `build_stream_config.yml`. The supplied defaults are 2 CPU
   cores, 4 GB of memory, and 20 GB free on `/`.
 - Ensure the configured BSM and GitLab HTTPS ports are available. The GitLab
-  host must be able to reach `build_stream_host_ip`.
+  host must be able to reach the OIM address that `build_stream_host` names.
 - Provide working package repositories on the OIM and GitLab host. GitLab
   deployment also requires access to the configured GitLab package source and
   the registries used for the runner, helper, and default CI images.
@@ -216,9 +216,22 @@ module services and inputs.
     ```
 
 2. Set `enable_build_stream: true` and `gitlab_mode: "hosted"`, and provide
-   `build_stream_host_ip` and `gitlab_host`. The `gitlab_mode` parameter has no
-   default. Existing deployments must add it. Review the following values in
-   the same file:
+   `build_stream_host` and `gitlab_host`. The `build_stream_host` value is a
+   hostname, an IPv4 address, or an IPv6 address that is assigned on the OIM.
+   The `gitlab_host` value is a hostname or an IPv4 address. The `gitlab_mode`
+   parameter has no default. Existing deployments must add it. Review the
+   following values in the same file:
+
+    !!! warning
+
+        The `build_stream_host_ip` parameter is removed. A file that still sets
+        it fails validation before any change. Move its value to
+        `build_stream_host`, and then remove `build_stream_host_ip`. If an
+        installed API certificate does not name the OIM canonical name, the run
+        stops before any change. Remove `bs_cert.pem` and `bs_key.pem` from the
+        `build_stream/ssl` directory and run BuildStreaM again. For more
+        information, see
+        [BuildStreaM Issues](../Troubleshooting/build_stream/build_stream.md#installed-api-certificate-stops-the-run).
 
     | Setting | Purpose |
     |---|---|
@@ -467,8 +480,11 @@ For configuration, manual invocation, verification, and failure handling, see
     cat "$build_stream_path/output/$OMNIA_PROJECT_NAME/build_stream_status.yml"
     ```
 
-    Confirm `overall_status: prepared` and verify that `gitlab_mode`,
-    `gitlab_url`, and `bsm_api_url` match `build_stream_config.yml`.
+    Confirm `overall_status: prepared` and verify that `gitlab_mode` and
+    `gitlab_url` match `build_stream_config.yml`. The `build_stream_host` field
+    holds the API hostname. The `bsm_api_url` field is empty after the `prepare`
+    phase, and the `execute` step writes it after the GitLab runner holds the
+    current API certificate.
 
 2. Verify the OIM services:
 
@@ -482,7 +498,7 @@ For configuration, manual invocation, verification, and failure handling, see
 
     ```bash title="Run on: OIM host"
     curl --cacert "$OMNIA_DATA_PATH/build_stream_ssl/ssl/bs_cert.pem" \
-      https://<build_stream_host_ip>:<build_stream_port>/health
+      https://<api-hostname>:<build_stream_port>/health
     ```
 
 4. In `hosted` mode, verify GitLab and its runner on the GitLab host:

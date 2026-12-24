@@ -41,7 +41,7 @@ For the hosted deployment, see [BuildStreaM](index.md).
       tags.
     - It runs jobs in an Alpine-based image, because the pipeline scripts run
       `apk add`.
-    - It reaches the BuildStreaM API at `<build_stream_host_ip>:<build_stream_port>`.
+    - It reaches the BuildStreaM API by the API hostname at `<api-hostname>:<build_stream_port>`. The API hostname is the `build_stream_host` value when it is a hostname. Otherwise, it is the OIM canonical name.
     - It trusts the certificate authority (CA) that signed the GitLab server
       certificate.
 
@@ -76,7 +76,7 @@ files, see [Prepare an External GitLab and Runner](prepare_external_gitlab.md).
 
     ```yaml title="File: /opt/omnia/build_stream/input/project_default/build_stream_config.yml"
     enable_build_stream: true
-    build_stream_host_ip: "<OIM_IP>"
+    build_stream_host: "<OIM_HOSTNAME_OR_ADDRESS>"
     gitlab_mode: "external"
     gitlab_external_url: "https://<GITLAB_HOST>"
     gitlab_project_namespace: "<GROUP_NAME>"
@@ -86,7 +86,8 @@ files, see [Prepare an External GitLab and Runner](prepare_external_gitlab.md).
     | Parameter | Requirement | Description |
     |---|---|---|
     | `gitlab_mode` | Required | Set to `external`. |
-    | `gitlab_external_url` | Required | HTTPS URL of your GitLab instance. A port and a path are allowed. |
+    | `build_stream_host` | Required | Hostname, IPv4 address, or IPv6 address (without brackets) that is assigned on the OIM. It replaces the removed `build_stream_host_ip`. |
+    | `gitlab_external_url` | Required | HTTPS URL of your GitLab instance. The host is a hostname, an IPv4 address, or an IPv6 address in brackets, for example `https://[<ipv6-address>]`. An IPv6 address without brackets fails validation. A port and a path are allowed. |
     | `gitlab_project_namespace` | Required | GitLab group path in which BuildStreaM creates the project. Use letters, digits, `_`, `.`, `-`, and `/`. |
     | `gitlab_ca_cert_path` | Optional | Path to a PEM CA bundle that BuildStreaM uses for its own HTTPS calls to GitLab. When you omit it, BuildStreaM uses the system trust store. |
     | `gitlab_project_name` | Optional | Project name. The default is `omnia-catalog`. |

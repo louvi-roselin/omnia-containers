@@ -2,6 +2,12 @@
 
 This page summarizes the features, enhancements, and changes introduced in each Omnia release.
 
+## Omnia v2.3.0.0-rc5
+
+| Feature | Description |
+| --- | --- |
+| **Dual-Stack Support for BuildStreaM** | The BuildStreaM API now listens on every address that the new `build_stream_host` parameter names and, when you set `SYSTEM_ADMIN_NIC_IPV6` in `omnia.env`, on the OIM IPv6 address. `build_stream_host` accepts a hostname, an IPv4 address, or an IPv6 address that is assigned on the OIM. `gitlab_host` accepts a hostname or an IPv4 address, and `gitlab_external_url` accepts a hostname, an IPv4 address, or an IPv6 address in brackets. In `hosted` mode, Omnia refuses an IPv6 address in `gitlab_host` before any change, and you serve GitLab over IPv6 through a hostname that has an AAAA record. Pipelines, the health check, and `bsm_api_url` use the API hostname in every stack mode. The API certificate names the OIM canonical name and every address that the API listens on. **Required action:** The `build_stream_host_ip` parameter is removed and is no longer read. A `build_stream_config.yml` file that still sets it fails validation before any change. Move its value to `build_stream_host`, and then remove `build_stream_host_ip`. On an existing deployment, BuildStreaM does not replace an installed API certificate that lacks a required identity. The run stops before any change. Remove `bs_cert.pem` and `bs_key.pem` from the `build_stream/ssl` directory and run BuildStreaM again. The `build_stream_host` field of `build_stream_status.yml` now holds the API hostname, and `bsm_api_url` is empty until the `execute` step confirms that the GitLab runner holds the current certificate. For more information, see [Host address settings](../Reference/Configuration/build_stream_config.md#host-address-settings), [BuildStreaM](../HowTo/build_stream/index.md#host-address-and-dual-stack-prerequisites), and [BuildStreaM Issues](../Troubleshooting/build_stream/build_stream.md#host-address-validation-fails). |
+
 ## Omnia v2.3.0.0-rc4
 
 | Feature | Description |

@@ -452,6 +452,158 @@ Issues related to BuildStreaM pipeline execution, GitLab integration, catalog va
 
     If a setup step fails, BuildStreaM rolls back the resources that it created in that run.
 
+## Host Address Validation Fails
+
+???+ note "Symptom"
+
+    BuildStreaM validation fails before any change. The error names `build_stream_host`, `build_stream_host_ip`, `gitlab_host`, `gitlab_external_url`, or `SYSTEM_OIM_HOSTNAME`.
+
+??? note "Cause"
+
+    - `build_stream_host_ip is removed and is no longer read.`: `build_stream_config.yml` still sets `build_stream_host_ip`. The message names the value to move. If both fields are set, the message names both.
+    - `<field> '<value>' is invalid: <reason>. Use a DNS hostname (RFC 1123), an IPv4 address, or an IPv6 address (global unicast or unique-local, without brackets).`: The value of `build_stream_host` or `gitlab_host` has an unsupported form. The reason is one of the following: the value has leading or trailing whitespace, contains template syntax, is an IPv6 address in brackets, contains a zone index (`%`), is a link-local, loopback, multicast, IPv4-mapped, or unspecified address, or is not a valid hostname (for example, it contains an underscore).
+    - `build_stream_host '<value>' names <address>, which is not assigned to an interface of the OIM.`: An address that the value names is not assigned on the OIM. Every address that the value names must be assigned on the OIM.
+    - `build_stream_host '<value>' does not resolve on the OIM to a usable address`: The hostname has no A or AAAA record other than a loopback or link-local address.
+    - `gitlab_host '<value>' is invalid: hosted GitLab cannot be reached at an IPv6 literal`: `gitlab_mode` is `hosted` and `gitlab_host` is an IPv6 address. GitLab Omnibus writes the bracketed host of `external_url` into `gitlab.yml` without quotes. The YAML parser reads it as a list, and `gitlab-ctl reconfigure` fails.
+    - `gitlab_host '<value>' is not assigned to an interface of <host>`: A literal `gitlab_host` is not an address of the GitLab host. The message lists the addresses that the host has.
+    - `<field> '<value>' is not reachable from the OIM on port <port>`: The OIM cannot open a TCP connection to any address of the value.
+    - `build_stream_host '<value>' is an address, so the API hostname is the OIM canonical name, but SYSTEM_OIM_HOSTNAME is not set.`: `build_stream_host` is an IP address, and the OIM canonical name is empty. Omnia derives `SYSTEM_OIM_HOSTNAME` from `SYSTEM_HOSTNAME` and `SYSTEM_DOMAIN_NAME` in `omnia.env`.
+    - `gitlab_external_url: IPv6 literals must be bracketed`: `gitlab_external_url` contains an IPv6 address without brackets.
+
+??? note "Resolution"
+
+    1. Correct the value that the message names in
+       `$OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml`.
+
+    2. If the file sets `build_stream_host_ip`, set `build_stream_host` to the same value and remove `build_stream_host_ip`.
+
+    3. Write an IPv6 address without brackets in `build_stream_host` and `gitlab_host`. Write it in brackets in `gitlab_external_url`, for example `https://[<ipv6-address>]`.
+
+    4. For a hosted IPv6 address, set `gitlab_host` to a hostname that has an AAAA record for the GitLab host, or to the IPv4 address of the GitLab host.
+
+    5. For an address that is not assigned on the OIM, set `build_stream_host` to an address that is assigned on the OIM, or to a hostname whose A and AAAA records name only OIM addresses.
+
+    6. For an empty `SYSTEM_OIM_HOSTNAME`, set `SYSTEM_HOSTNAME` and `SYSTEM_DOMAIN_NAME` in `omnia.env`, or set `build_stream_host` to a hostname that resolves to an OIM address.
+
+    7. For a reachability error, check the address, the routing, and the firewall between the OIM and the host.
+
+    8. Run the BuildStreaM playbook again.
+
+## Installed API Certificate Stops the Run
+
+???+ note "Symptom"
+
+    The `prepare` phase stops before any change with the message `The installed Build Stream API certificate cannot be used and is not regenerated.` Pipelines do not receive a hostname URL, and `bsm_api_url` in `build_stream_status.yml` stays empty.
+
+??? note "Cause"
+
+    BuildStreaM generates the API certificate only when neither the certificate nor the key is installed. It never replaces an installed certificate. The run stops when the installed certificate has one of the following problems:
+
+    - It lacks a required identity. The message lists the missing identities. Required identities are the OIM canonical name, `localhost`, `127.0.0.1`, the OIM admin IPv4 address, the OIM admin IPv6 address when you set it, the `build_stream_host` hostname when the value is a hostname, and every address that the API listens on.
+    - It expires within 30 days or cannot be read.
+    - It is not a TLS server certificate (it is `CA:TRUE` or lacks `serverAuth` usage), as issued by an earlier release.
+    - The installed key does not belong to the certificate.
+    - The certificate is installed without its key, or the key without its certificate.
+
+    The message also shows the SHA-256 fingerprint of the installed certificate. A certificate that expires within 60 days is kept, and the run reports a warning.
+
+??? note "Resolution"
+
+    1. Remove the certificate and the key on the OIM. The files are `bs_cert.pem` and `bs_key.pem` in `$OMNIA_DATA_PATH/build_stream/ssl/`:
+
+        ```bash title="Run on: OIM host"
+        rm "$OMNIA_DATA_PATH/build_stream/ssl/bs_cert.pem" "$OMNIA_DATA_PATH/build_stream/ssl/bs_key.pem"
+        ```
+
+    2. Run BuildStreaM again. The run generates a certificate with every required identity and reports its new SHA-256 fingerprint.
+
+    3. The GitLab runner holds a copy of the certificate in the CI/CD variable `BSM_API_CERT`. The `execute` step refreshes it and writes `bsm_api_url` only after the runner copy matches the certificate that the OIM serves.
+
+    If certificate generation fails, the run removes the partial files and writes no hostname URL. Check that `openssl` is available and that the `ssl` directory is writable, and then run BuildStreaM again.
+
+## API Hostname Health Check Fails
+
+???+ note "Symptom"
+
+    The deployment stops with the message `The Build Stream API does not answer at https://<name>:<port>/health with a certificate that names '<name>'.` Another message, `The Build Stream API does not answer on <address> port <port>`, reports that a bound address does not serve the API.
+
+??? note "Cause"
+
+    - The API hostname does not resolve on the OIM to an address that the API listens on. The API hostname is the `build_stream_host` value when it is a hostname. Otherwise, it is the OIM canonical name (`SYSTEM_OIM_HOSTNAME`).
+    - The API certificate does not name the API hostname.
+    - The API cannot listen on one of the bound addresses.
+
+??? note "Resolution"
+
+    1. Make the API hostname resolve on the OIM to an address that the API listens on. The error message lists the bound addresses.
+
+    2. If the certificate does not name the hostname, replace the certificate. For the procedure, see [Installed API Certificate Stops the Run](#installed-api-certificate-stops-the-run).
+
+    3. For a bound address that does not answer, check the journal of the API service:
+
+        ```bash title="Run on: OIM host"
+        journalctl -u omnia_build_stream --no-pager
+        ```
+
+## Playbook Watcher Environment Is Stale
+
+???+ note "Symptom"
+
+    The `precheck` phase reports `playbook-watcher environment is stale; redeploy Build Stream`.
+
+??? note "Cause"
+
+    The `playbook-watcher` service was deployed before `SYSTEM_OIM_HOSTNAME` or `SYSTEM_ADMIN_NIC_IPV6` changed in `omnia.env`, for example because you added an IPv6 address after you deployed BuildStreaM. Runs that pipelines start would use the old OIM endpoints.
+
+??? note "Resolution"
+
+    Run the `build_stream.yml` playbook. The `prepare` step redeploys and restarts `playbook-watcher.service`:
+
+    ```bash title="Run on: OIM host"
+    cd <OMNIA_SOURCE_PATH>/src/main
+    ./omnia.sh --run build_stream
+    ```
+
+## GitLab Host Key Does Not Match the Pinned Fingerprint
+
+???+ note "Symptom"
+
+    The hosted GitLab deployment stops with the message `The SSH host key of <gitlab_host> does not match gitlab_host_key_fingerprint.`
+
+??? note "Cause"
+
+    The SSH host key that the GitLab host presents, or a key for the host that is already in `known_hosts` on the OIM, differs from `gitlab_host_key_fingerprint`. This applies to a hostname or an IPv4 address in `gitlab_host`.
+
+??? note "Resolution"
+
+    1. Verify the identity of the GitLab host. On the GitLab host console, run `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` and compare the fingerprint with `gitlab_host_key_fingerprint`.
+
+    2. If the fingerprints differ because the pinned value is wrong, correct `gitlab_host_key_fingerprint` in `build_stream_config.yml`.
+
+    3. If the host key changed legitimately, remove the old entry for the GitLab host from `~/.ssh/known_hosts` on the OIM. Then run BuildStreaM again.
+
+    Do not continue until you confirm the host identity.
+
+## Restart Stage Rejects the Mapping File or the aarch64 Host Setting
+
+???+ note "Symptom"
+
+    The `restart` stage stops before it registers any node, or the NFS input check fails. The message names `pxe_mapping_file.csv`, `BMC_IPV4`, `aarch64_inventory_host`, or `aarch64_inventory_host_ip`.
+
+??? note "Cause"
+
+    - `pxe_mapping_file.csv has both the BMC_IP and the BMC_IPV4 column`: The mapping file mixes an old column name (`ADMIN_IP`, `BMC_IP`) with a canonical name (`ADMIN_IPV4`, `BMC_IPV4`).
+    - `The Build Stream restart path keys nodes on BMC_IPV4, and these rows have no usable BMC_IPV4 address: SERVICE_TAG ...`: A node row has only a `BMC_IPV6` or a value in `BMC_IPV4` that is not an IPv4 address. The restart path uses the BMC IPv4 address as the key.
+    - `image_build_config.yml sets both aarch64_inventory_host ... and aarch64_inventory_host_ip ...`: Both names of the aarch64 build host are set with different values.
+
+??? note "Resolution"
+
+    1. Keep only the canonical column names `ADMIN_IPV4` and `BMC_IPV4`. The old names `ADMIN_IP` and `BMC_IP` alone are still accepted in this release.
+
+    2. Give each affected row a `BMC_IPV4` address, or remove the row from the restart run. BuildStreaM registered no node.
+
+    3. Keep only `aarch64_inventory_host` in `image_build_config.yml`. The value is a hostname, an IPv4 address, or an IPv6 address. The name `aarch64_inventory_host_ip` alone still works and reports a deprecation warning.
+
 ## External GitLab Cleanup Keeps the Setup Journal
 
 ???+ note "Symptom"

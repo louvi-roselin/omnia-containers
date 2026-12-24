@@ -210,7 +210,7 @@ In the output, the stage name is the BuildStreaM API stage name. For the
 
     ```bash title="Run on: OIM host"
     curl --cacert /opt/omnia/build_stream_ssl/ssl/bs_cert.pem \
-      -X POST "https://<build_stream_host_ip>:<build_stream_port>/api/v1/auth/token" \
+      -X POST "https://<api-hostname>:<build_stream_port>/api/v1/auth/token" \
       -H "Content-Type: application/x-www-form-urlencoded" \
       -d "grant_type=client_credentials&client_id=<CLIENT_ID>&client_secret=<CLIENT_SECRET>"
     ```
@@ -220,11 +220,14 @@ In the output, the stage name is the BuildStreaM API stage name. For the
     ```bash title="Run on: OIM host"
     curl --cacert /opt/omnia/build_stream_ssl/ssl/bs_cert.pem \
       -H "Authorization: Bearer <TOKEN>" \
-      "https://<build_stream_host_ip>:<build_stream_port>/api/v1/jobs/<job_id>/logs?stage=create-local-repository&tail_lines=100"
+      "https://<api-hostname>:<build_stream_port>/api/v1/jobs/<job_id>/logs?stage=create-local-repository&tail_lines=100"
     ```
 
     To request the full job log instead, use `?full=true`. If
     `OMNIA_DATA_PATH` is not `/opt/omnia`, adjust the certificate path.
+    `<api-hostname>` is the `build_stream_host` value when it is a hostname.
+    Otherwise, it is the OIM canonical name (`SYSTEM_OIM_HOSTNAME`). The API
+    certificate names this hostname.
 
 4. To find the stages that have a log, request the job details with the same
    token:
@@ -232,7 +235,7 @@ In the output, the stage name is the BuildStreaM API stage name. For the
     ```bash title="Run on: OIM host"
     curl --cacert /opt/omnia/build_stream_ssl/ssl/bs_cert.pem \
       -H "Authorization: Bearer <TOKEN>" \
-      "https://<build_stream_host_ip>:<build_stream_port>/api/v1/jobs/<job_id>"
+      "https://<api-hostname>:<build_stream_port>/api/v1/jobs/<job_id>"
     ```
 
     Each entry in `stages` reports `has_log` and `log_lines`. The `has_log`
