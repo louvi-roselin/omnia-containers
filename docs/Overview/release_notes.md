@@ -2,6 +2,12 @@
 
 This page summarizes the features, enhancements, and changes introduced in each Omnia release.
 
+## Omnia v2.3.0.0-rc5
+
+| Feature | Description |
+| --- | --- |
+| **Utils Address Inputs and Field Names** | The `collect_pxe.yml` node entries now accept a DNS hostname, an IPv4 address, or an IPv6 address (global unicast or unique-local). In `install_os_config.yml`, `target_bmc_ip` and `target_admin_ip` are renamed `target_bmc_ipv4` and `target_admin_ipv4`. In `oci_image_ingest_config.yml`, `registry_hostname` is renamed `registry_host`. The previous names remain accepted as deprecated aliases and print a deprecation warning. If you set a previous name and its replacement to different values, validation fails. It is recommended that you rename the deprecated parameters in your existing input files. For more information, see [collect_pxe.yml](../Reference/Configuration/collect_pxe.md), [install_os_config.yml](../Reference/Configuration/install_os_config.md#deprecated-parameter-names), and [Ingest OCI Boot Images from a Registry](../HowTo/utils/registry_automation.md#registry-settings). |
+
 ## Omnia v2.3.0.0-rc4
 
 | Feature | Description |

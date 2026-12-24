@@ -48,12 +48,33 @@ Slurm configuration management, and cleanup workflows. The Utils Ansible log is
 
 ??? note "Resolution"
 
-    1. Verify that the administrative IP in `collect_pxe.yml` is correct.
+    1. Verify that the node address in `collect_pxe.yml` is correct.
     2. Confirm passwordless SSH access from the OIM to the affected node.
     3. Review the warning records in `metadata.json` for unreachable nodes,
        missing sources, or collection errors.
     4. Correct the reported issue and rerun
        `./omnia.sh --run utils --tags collect`.
+
+## A node address in collect_pxe.yml is not valid
+
+???+ note "Symptom"
+
+    Validation fails with `collect_pxe_config: '<value>' is not a valid node
+    address`, `contains invalid node address`, or `contains reserved IP
+    address`.
+
+??? note "Resolution"
+
+    1. Replace the reported value with a DNS hostname (RFC 1123), an IPv4
+       address, or an IPv6 address.
+    2. Use only global unicast (`2000::/3`) or unique-local (`fc00::/7`) IPv6
+       addresses. Link-local, loopback, multicast, unspecified, IPv4-mapped,
+       site-local, and IETF-reserved addresses fail validation.
+    3. Do not use IPv4 loopback, `0.0.0.0`, or `255.255.255.255`.
+    4. Rerun `./omnia.sh --run utils --tags collect`.
+
+    For the accepted forms, see
+    [collect_pxe.yml](../../Reference/Configuration/collect_pxe.md#accepted-node-address-forms).
 
 ## General Utils cleanup removes stored Slurm backups
 
@@ -266,10 +287,58 @@ Slurm configuration management, and cleanup workflows. The Utils Ansible log is
 ??? note "Resolution"
 
     1. Check the iDRAC virtual console and one-time virtual-CD boot status.
-    2. Verify `target_admin_ip`, `network_device`, netmask, gateway, and DNS.
+    2. Verify `target_admin_ipv4`, `network_device`, netmask, gateway, and DNS.
     3. Confirm the injected root public key is correct.
     4. Increase `ssh_verify_retries` or `ssh_verify_delay` when installation
        needs more time.
+
+## Deprecated install-OS parameter warning
+
+???+ note "Symptom"
+
+    Validation prints `DEPRECATION WARNING: 'target_bmc_ip' is deprecated` or
+    `DEPRECATION WARNING: 'target_admin_ip' is deprecated`.
+
+??? note "Resolution"
+
+    In `install_os_config.yml`, rename `target_bmc_ip` to `target_bmc_ipv4` and
+    `target_admin_ip` to `target_admin_ipv4`. The workflow continues to run
+    while the deprecated names are present.
+
+## Install-OS parameter names have different values
+
+???+ note "Symptom"
+
+    Validation fails with `install_os_config.yml has both 'target_bmc_ip' and
+    'target_bmc_ipv4' with different values` or the same message for
+    `target_admin_ip` and `target_admin_ipv4`.
+
+??? note "Resolution"
+
+    Remove the deprecated name (`target_bmc_ip` or `target_admin_ip`) and keep
+    the `target_bmc_ipv4` or `target_admin_ipv4` value that is correct. Both
+    parameters must hold a valid IPv4 address.
+
+## Registry host validation fails
+
+???+ note "Symptom"
+
+    Validation of `oci_image_ingest_config.yml` reports one of the following:
+
+    - `registry_host (or registry_hostname) must not include a port; use
+      registry_port`
+    - `'registry_hostname' and 'registry_host' are both set with different
+      values`
+    - A warning that `registry_hostname` is deprecated.
+
+??? note "Resolution"
+
+    1. Enter only a host name or IPv4 address in `registry_host`. Enter the
+       port in `registry_port`.
+    2. Remove `registry_hostname` when `registry_host` is set. If the two
+       fields hold different values, keep the value that is correct.
+    3. To clear the deprecation warning, rename `registry_hostname` to
+       `registry_host`.
 
 ## Related documentation
 

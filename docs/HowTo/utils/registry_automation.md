@@ -59,7 +59,7 @@ registries:
   - registry_name: harbor-local
     registry_type: harbor
     registry_protocol: https
-    registry_hostname: harbor.example.com
+    registry_host: harbor.example.com
     registry_port: 443
 
 image_mappings:
@@ -78,8 +78,14 @@ image_mappings:
 | `registry_name` | string | Yes | Unique label that `image_mappings` refer to. |
 | `registry_type` | string | Yes | Only `harbor` is supported. |
 | `registry_protocol` | string | Yes | `https`. |
-| `registry_hostname` | string | Yes | Host name or IP address of the registry. |
+| `registry_host` | string | Yes | Host name or IPv4 address of the registry. Do not include a port. Deprecated alias: `registry_hostname`. |
 | `registry_port` | integer | No | 1 through 65535. Defaults to 443. |
+
+Set `registry_host`, or the deprecated `registry_hostname`. If you set only
+`registry_hostname`, validation passes and prints a warning that names
+`registry_host`. If you set both to different values, validation fails and
+names both fields. A value that contains a colon, such as a host with a port,
+fails validation. Enter the port in `registry_port`.
 
 ### Image mapping settings
 
@@ -290,6 +296,10 @@ warning.
   `image_mappings` lists, which are empty in the template. Check that
   `functional_group` ends in `_x86_64` or `_aarch64`, that names are unique,
   and that each mapping refers to a defined `registry_name`.
+- **`registry_host` must not include a port**: Remove the port from
+  `registry_host` and enter it in `registry_port`.
+- **Both `registry_hostname` and `registry_host` are set with different
+  values**: Remove `registry_hostname` and keep `registry_host`.
 - **The registry cannot be reached**: Confirm the host name, port, protocol, and
   network path from the OIM.
 - **TLS verification fails**: Trust the registry certificate authority on the
