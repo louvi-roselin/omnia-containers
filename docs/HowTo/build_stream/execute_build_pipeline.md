@@ -209,7 +209,7 @@ In the output, the stage name is the BuildStreaM API stage name. For the
    `BSM_CLIENT_SECRET`.
 
     ```bash title="Run on: OIM host"
-    curl --cacert /opt/omnia/build_stream_ssl/ssl/bs_cert.pem \
+    curl --cacert /opt/omnia/build_stream/ssl/bs_cert.pem \
       -X POST "https://<api-hostname>:<build_stream_port>/api/v1/auth/token" \
       -H "Content-Type: application/x-www-form-urlencoded" \
       -d "grant_type=client_credentials&client_id=<CLIENT_ID>&client_secret=<CLIENT_SECRET>"
@@ -218,7 +218,7 @@ In the output, the stage name is the BuildStreaM API stage name. For the
 3. Request the log of one stage:
 
     ```bash title="Run on: OIM host"
-    curl --cacert /opt/omnia/build_stream_ssl/ssl/bs_cert.pem \
+    curl --cacert /opt/omnia/build_stream/ssl/bs_cert.pem \
       -H "Authorization: Bearer <TOKEN>" \
       "https://<api-hostname>:<build_stream_port>/api/v1/jobs/<job_id>/logs?stage=create-local-repository&tail_lines=100"
     ```
@@ -233,7 +233,7 @@ In the output, the stage name is the BuildStreaM API stage name. For the
    token:
 
     ```bash title="Run on: OIM host"
-    curl --cacert /opt/omnia/build_stream_ssl/ssl/bs_cert.pem \
+    curl --cacert /opt/omnia/build_stream/ssl/bs_cert.pem \
       -H "Authorization: Bearer <TOKEN>" \
       "https://<api-hostname>:<build_stream_port>/api/v1/jobs/<job_id>"
     ```

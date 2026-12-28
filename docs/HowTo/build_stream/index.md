@@ -72,7 +72,7 @@ BuildStreaM.
 
 | Value | Required when | Purpose |
 |---|---|---|
-| `SYSTEM_OIM_HOSTNAME` | `build_stream_host` is an IP address. Recommended always. | OIM canonical name. Omnia derives it from `SYSTEM_HOSTNAME` and `SYSTEM_DOMAIN_NAME` in `omnia.env`. Do not set it. It becomes the API hostname that pipelines call. The API certificate names it, and the API container uses it to reach MinIO. |
+| `SYSTEM_OIM_HOSTNAME` | `build_stream_host` is an IP address. | OIM canonical name. Omnia derives it from `SYSTEM_HOSTNAME` and `SYSTEM_DOMAIN_NAME` in `omnia.env`. Do not set it. It becomes the API hostname that pipelines call. The API certificate names it, and the API container uses it to reach MinIO. |
 | `SYSTEM_ADMIN_NIC_IPV4` in `omnia.env` | Always | OIM IPv4 address on the admin network. The API certificate names it. |
 | `SYSTEM_ADMIN_NIC_IPV6` in `omnia.env` | Dual-stack OIM | OIM IPv6 address on the admin network. The API listens on it, and the certificate names it. |
 | `OMNIA_DATA_PATH` | Always | Base path of the API certificate and key, `build_stream/ssl/bs_cert.pem` and `build_stream/ssl/bs_key.pem`. |
@@ -280,7 +280,7 @@ Configure the repo-manager and image-build-manager inputs before starting an ima
 3. Verify the BSM health endpoint with its generated certificate:
 
     ```bash title="Run on: OIM host"
-    curl --cacert /opt/omnia/build_stream_ssl/ssl/bs_cert.pem \
+    curl --cacert /opt/omnia/build_stream/ssl/bs_cert.pem \
       https://<api-hostname>:<build_stream_port>/health
     ```
 
@@ -337,7 +337,7 @@ Configure the repo-manager and image-build-manager inputs before starting an ima
 - **`sshpass` or another package cannot be installed:** Run `dnf makecache` and correct the BaseOS/AppStream repository configuration on the affected host before retrying.
 - **In `hosted` mode, the GitLab HTTPS port is in use:** Choose an unused `gitlab_https_port` in `build_stream_config.yml` before deployment.
 - **In `hosted` mode, GitLab-host validation fails:** Disable SELinux, provide at least the configured CPU, memory, and free-space minimums, and verify that the GitLab host can ping the OIM address that `build_stream_host` names.
-- **The GitLab phase reports an inactive OIM service or a missing BSM certificate:** Run the `prepare` phase and verify `omnia_postgres.service`, `omnia_build_stream.service`, and `playbook-watcher.service`. The required certificate is `/opt/omnia/build_stream_ssl/ssl/bs_cert.pem` when `OMNIA_DATA_PATH=/opt/omnia`.
+- **The GitLab phase reports an inactive OIM service or a missing BSM certificate:** Run the `prepare` phase and verify `omnia_postgres.service`, `omnia_build_stream.service`, and `playbook-watcher.service`. The required certificate is `/opt/omnia/build_stream/ssl/bs_cert.pem` when `OMNIA_DATA_PATH=/opt/omnia`.
 - **The GitLab API is unreachable:** In `hosted` mode, verify the configured host and HTTPS port, firewall access, and the generated TLS files under `/root/gitlab-certs` on the GitLab host. In `external` mode, see [Configure an External GitLab for BuildStreaM](configure_external_gitlab.md#troubleshooting).
 - **In `hosted` mode, runner image deployment fails:** Verify outbound access to Docker Hub and the GitLab registry, available disk space, and any applicable registry pull limits. The source retries each image pull five times.
 - **The runner is not online:** In `hosted` mode, check `gitlab-runner.service`, the Podman socket, and the runner configuration under `/srv/gitlab-runner/config`. Changes to the GitLab port or project identity can invalidate the existing runner registration.

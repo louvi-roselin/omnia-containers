@@ -497,7 +497,7 @@ For configuration, manual invocation, verification, and failure handling, see
 3. Verify the BSM health endpoint with its generated certificate:
 
     ```bash title="Run on: OIM host"
-    curl --cacert "$OMNIA_DATA_PATH/build_stream_ssl/ssl/bs_cert.pem" \
+    curl --cacert "$OMNIA_DATA_PATH/build_stream/ssl/bs_cert.pem" \
       https://<api-hostname>:<build_stream_port>/health
     ```
 
@@ -561,7 +561,7 @@ pipeline results.
 - If the GitLab phase reports an inactive OIM service or missing certificate,
   verify `omnia_postgres.service`, `omnia_build_stream.service`,
   `playbook-watcher.service`, and
-  `<OMNIA_DATA_PATH>/build_stream_ssl/ssl/bs_cert.pem`.
+  `<OMNIA_DATA_PATH>/build_stream/ssl/bs_cert.pem`.
 - If a commit does not select the expected pipeline, use the exact paths
   `catalog_rhel.json` for build and
   `input/orchestrator/pxe_mapping_file.csv` for deploy, and
