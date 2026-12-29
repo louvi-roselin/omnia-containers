@@ -13,6 +13,19 @@ names. The steps cover the GitLab host, the runner host, and the Omnia
 Infrastructure Manager (OIM), in that order. In the example, GitLab and the
 runner run on the same machine.
 
+The example registers a runner that runs untagged jobs. This matches the
+default, in which `gitlab_runner_tags` is empty and the BuildStreaM jobs have no
+tags. To restrict the jobs to a runner that you control, set
+`gitlab_runner_tags` as described in
+[Configure an External GitLab for BuildStreaM](configure_external_gitlab.md).
+The runner must then carry every configured tag. To let Omnia deploy the runner
+on the OIM, set `gitlab_runner_mode: "oim"` instead. In that case, you do not
+need the runner steps on this page. See
+[Deploy the runner on the OIM](configure_external_gitlab.md#deploy-the-runner-on-the-oim).
+
+For an internal laboratory host, see
+[Prepare a Lab GitLab Host for BuildStreaM](prepare_lab_gitlab_host.md).
+
 This page does not cover the generation of certificates. It also does not
 replace the GitLab and GitLab Runner documentation. After you complete these
 steps, continue with [Configure an External GitLab for BuildStreaM](configure_external_gitlab.md).
@@ -51,9 +64,9 @@ before you run the commands.
 
 | Variable | Value | Used on | Description |
 |---|---|---|---|
-| `GITLAB_HOST` | Your value | GitLab host, runner host, OIM | IP address or host name of the GitLab server. The certificate file names and the URL must match it. |
+| `GITLAB_HOST` | Your value | GitLab host, runner host, OIM | IP address or host name of the GitLab server. The certificate file names and the URL must match it. To use an IPv6 address in `gitlab_external_url`, write it in brackets. |
 | `GROUP_NAME` | Sample: `omnia-lab` | GitLab host, runner host, OIM | Name of the GitLab group that holds the Omnia project. Use a valid GitLab group path in lowercase, without spaces. It must equal `gitlab_project_namespace`. |
-| `OIM_IP` | `<OIM_IP>` | Runner host, OIM | IP address of the OIM. The runner must reach `OIM_IP:8010`. |
+| `OIM_IP` | `<OIM_IP>` | Runner host, OIM | IP address of the OIM. The runner must reach `OIM_IP:8010`. You can use it as the value of `build_stream_host`. If you do, `SYSTEM_OIM_HOSTNAME` must be set in `omnia.env`, because pipelines call the API by hostname. |
 | `GROUP_ID` | From step B3 | Runner host | ID of the group in `GROUP_NAME`. |
 | `TOKEN` | From step B1 | GitLab host | Personal access token. Never store it in a file. |
 
@@ -250,6 +263,11 @@ Perform these steps on the runner host, as root.
 
     In the GitLab UI, confirm that the runner is online.
 
+    This runner has no tags and runs untagged jobs. If you set
+    `gitlab_runner_tags` in `build_stream_config.yml`, create the runner with
+    those tags. Use the GitLab Runner documentation for your version to set the
+    tags of the runner.
+
 ### Configure the OIM
 
 Perform these steps on the OIM, as root.
@@ -272,15 +290,18 @@ Perform these steps on the OIM, as root.
 
 2. Edit `build_stream_config.yml` in
    `$OMNIA_DATA_PATH/build_stream/input/<project>/`. Replace `<GITLAB_HOST>`,
-   `<OIM_IP>`, and the namespace with your values. The namespace must equal
+   `<OIM_IP>`, and the namespace with your values. The `build_stream_host_ip`
+   parameter is removed, and `build_stream_host` replaces it. The namespace must equal
    `GROUP_NAME`.
 
-    ```yaml title="File: /opt/omnia/build_stream/input/project_default/build_stream_config.yml"
+    ```yaml title="File: $OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml"
     enable_build_stream: true
-    build_stream_host_ip: "<OIM_IP>"
+    build_stream_host: "<OIM_IP>"
+    build_stream_port: 8010
     gitlab_mode: "external"
     gitlab_external_url: "https://<GITLAB_HOST>"
     gitlab_project_namespace: "omnia-lab"
+    gitlab_project_name: "omnia-catalog"
     gitlab_ca_cert_path: "/etc/pki/tls/certs/gitlab-ca.pem"
     ```
 

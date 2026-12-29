@@ -57,19 +57,19 @@ legacy schema-version behavior.
 The `prepare` flow writes:
 
 ```text
-$OMNIA_DATA_PATH/build_stream/output/project_default/build_stream_status.yml
+$OMNIA_DATA_PATH/build_stream/output/$OMNIA_PROJECT_NAME/build_stream_status.yml
 ```
 
 | Field | Purpose |
 |---|---|
 | `overall_status` | The current writer records `prepared` after infrastructure preparation. |
-| `build_stream_host` | Configured BSM host address. |
+| `build_stream_host` | API hostname. It is the `build_stream_host` value from `build_stream_config.yml` when that value is a hostname. Otherwise, it is the OIM canonical name (`SYSTEM_OIM_HOSTNAME`). An address in the configuration is never written here. Consumers bracket an IPv6 literal in a URL. |
 | `build_stream_port` | Configured BSM port. |
 | `gitlab_mode` | Configured GitLab mode: `hosted` or `external`. |
-| `gitlab_host` | Configured GitLab host. Empty when you do not set it, as in `external` mode. |
+| `gitlab_host` | Configured GitLab host: a hostname or an IPv4 address in `hosted` mode. Empty when you do not set it, as in `external` mode. |
 | `gitlab_https_port` | Configured GitLab HTTPS port. The default is `443`. In `external` mode, the port belongs to `gitlab_external_url`. |
 | `gitlab_url` | Computed GitLab base URL. In `hosted` mode, it is `https://<gitlab_host>:<gitlab_https_port>`. In `external` mode, it is the value of `gitlab_external_url`. |
-| `bsm_api_url` | Computed BSM HTTPS base URL. |
+| `bsm_api_url` | Computed BSM HTTPS base URL, `https://<build_stream_host>:<build_stream_port>`, with the API hostname and never an address. The field is empty after `prepare`. The `execute` step writes it after the `BSM_API_CERT` value that the GitLab runner holds matches the certificate that the OIM serves. Show it only when it is set. |
 
 The source does not generate `pipeline_status.yml` or
 `catalog_manifest.yml` in the BuildStreaM project output directory.
@@ -83,8 +83,8 @@ Pipeline and job results are exposed through GitLab and BSM job state.
 | `omnia_build_stream.service` | BSM FastAPI service. |
 | `playbook-watcher.service` | Executes queued module playbooks. |
 | GitLab project | Contains the catalog, module inputs, and parent/child CI pipeline files. In `external` mode, Omnia creates it in the group that `gitlab_project_namespace` names. |
-| GitLab runner | Executes the managed build, deploy, and cleanup pipelines. In `hosted` mode, Omnia deploys it. In `external` mode, you provide it. |
-| `external_gitlab_journal.json` | `external` mode only. Records the ID of every GitLab resource that Omnia created or adopted, with mode `0600`, in `$OMNIA_DATA_PATH/build_stream/output/project_default/`. It contains no secret values, and the external GitLab cleanup depends on it. |
+| GitLab runner | Executes the managed build, deploy, and cleanup pipelines. In `hosted` mode, Omnia deploys it. In `external` mode, you provide it, unless `gitlab_runner_mode` is `oim`, in which case Omnia deploys one project runner on the OIM. |
+| `external_gitlab_journal.json` | `external` mode only. Records the ID of every GitLab resource that Omnia created or adopted, with mode `0600`, in `$OMNIA_DATA_PATH/build_stream/output/$OMNIA_PROJECT_NAME/`. It contains no secret values, and the external GitLab cleanup depends on it. |
 | `.gitlab_trigger_token` | `external` mode only. Holds the pipeline trigger token, with mode `0600`, in the same output directory. |
 | `miscellaneous/failed_nodes.json` | Deploy-pipeline retry state when node PXE boot or registration fails. |
 | `cadence_catalog_rhel.json` | Designated catalog for periodic reconciliation and the unified pipeline. |

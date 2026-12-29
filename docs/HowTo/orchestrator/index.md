@@ -218,6 +218,7 @@ readiness, provisioning, and conditional PXE boot. Cleanup, upgrade, and rollbac
 | [Configure InfiniBand](configure_infiniband.md) | Configure the InfiniBand network and node interface mappings (IPv4-only, dual-stack, IPv6-only). |
 | [Migrate IPoIB to Dual-Stack](configure_infiniband_ipv6_upgrade.md) | Migrate an existing IPv4-only cluster to dual-stack (IPv4 + IPv6) IPoIB. |
 | [Configure Cluster DNS](configure_cluster_dns.md) | Enable or disable CoreDNS for provisioned nodes. |
+| [Configure Custom Hostnames](configure_custom_hostnames.md) | Use custom and NID hostnames with Cluster DNS, and the reserved NID format rules. |
 | [Configure Multi-Subnet DHCP](configure_multi_subnet_dhcp.md) | Add DHCP-relay subnets to the admin network. |
 | [Configure PXE Boot](configure_pxe_boot.md) | Start mapped nodes through the Orchestrator PXE-boot workflow. |
 
@@ -229,6 +230,7 @@ readiness, provisioning, and conditional PXE boot. Cleanup, upgrade, and rollbac
 | [Deploy PowerScale CSI](deploy_powerscale_csi.md) | Configure PowerScale storage for a service Kubernetes cluster. |
 | [Configure Kafka on Local Storage](configure_kafka_local_storage.md) | Declare local disks for Kafka on service Kubernetes worker nodes and deploy Kafka on TopoLVM. |
 | [Configure Kubernetes HA](configure_kubernetes_ha.md) | Configure the Kubernetes API virtual IP provided by kube-vip. |
+| [Configure Dual-Stack Service Kubernetes](configure_kubernetes_dual_stack.md) | Run the service Kubernetes cluster with IPv4 and IPv6 on a flat network, set the cluster API host name, and configure load-balancer pools. |
 
 ### Slurm and advanced HPC setup
 
