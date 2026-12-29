@@ -29,12 +29,10 @@ replace the installed environment with the source template, run
 | Variable | Requirement | Source value | Purpose |
 |---|---|---|---|
 | `SYSTEM_ADMIN_NIC_IPV4` | Required | `172.16.107.254` | OIM admin-network IPv4 address used by platform services. |
-| `SYSTEM_ADMIN_NIC_IPV6` | Optional | Commented out | OIM admin-network IPv6 address. Leave it empty or absent for an IPv4-only OIM. Set it to enable dual-stack. See [Dual-stack (IPv6) settings](#dual-stack-ipv6-settings). |
 | `OMNIA_DATA_PATH` | Optional | `/opt/omnia` | Root for persistent module data. |
 | `OMNIA_PROJECT_NAME` | Optional | `project_default` | Selects each module's input and output project directory. |
 | `SYSTEM_HOSTNAME` | Optional | `oim` | Short hostname of the OIM host. |
 | `SYSTEM_DOMAIN_NAME` | Optional | `omnia.cluster` | Domain name of the OIM host. |
-| `SYSTEM_OIM_HOSTNAME` | Derived | Not in the file | OIM name in the form `<SYSTEM_HOSTNAME>.<SYSTEM_DOMAIN_NAME>`. Omnia derives and exports it. Do not set it. |
 | `OMNIA_VENV_PATH` | Optional | `/opt/omnia/venv` | Shared Python virtual environment created during setup. |
 | `OMNIA_VERSION` | Optional | `2.3.0.0` | Omnia release version. |
 | `CATALOG_FILE_PATH` | Optional | `${OMNIA_DATA_PATH}/catalog/catalog_rhel.json` | Shared catalog path consumed by catalog-aware modules. |

@@ -203,6 +203,7 @@ nav:
       - Migrate IPoIB to Dual-Stack: HowTo/orchestrator/configure_infiniband_ipv6_upgrade.md
       - Cluster DNS Concepts: Overview/cluster_dns.md
       - Configure Cluster DNS: HowTo/orchestrator/configure_cluster_dns.md
+      - Configure Custom Hostnames: HowTo/orchestrator/configure_custom_hostnames.md
       - Configure Multi-Subnet DHCP: HowTo/orchestrator/configure_multi_subnet_dhcp.md
       - Configure PXE Boot: HowTo/orchestrator/configure_pxe_boot.md
       - Configure Storage: HowTo/orchestrator/configure_storage.md
@@ -243,6 +244,7 @@ nav:
       - HowTo/build_stream/index.md
       - Configure External GitLab: HowTo/build_stream/configure_external_gitlab.md
       - Prepare External GitLab and Runner: HowTo/build_stream/prepare_external_gitlab.md
+      - Prepare Lab GitLab Host: HowTo/build_stream/prepare_lab_gitlab_host.md
       - AI-Assisted Catalog Authoring: HowTo/build_stream/ai_catalog_authoring.md
       - Execute Build Pipeline: HowTo/build_stream/execute_build_pipeline.md
       - Execute Deploy Pipeline: HowTo/build_stream/execute_deploy_pipeline.md

@@ -12,7 +12,6 @@ subsequent setup runs preserve it.
 
 - Use an Omnia source checkout on the OIM.
 - Identify the IPv4 address assigned to the OIM administrative interface.
-- (Optional) To enable dual-stack, assign an IPv6 address to the same interface as the IPv4 address.
 - Confirm the OIM short hostname with `hostname -s`.
 - Decide whether the default data, project, virtual-environment, domain, and
   catalog paths are suitable for the deployment.
@@ -35,7 +34,6 @@ subsequent setup runs preserve it.
 
     ```bash title="File: src/main/omnia.env"
     SYSTEM_ADMIN_NIC_IPV4=172.16.107.254
-    # SYSTEM_ADMIN_NIC_IPV6=fd00:41:13::150
     OMNIA_DATA_PATH=/opt/omnia
     OMNIA_PROJECT_NAME=project_default
     SYSTEM_HOSTNAME=oim
@@ -82,8 +80,6 @@ values:
 ```bash title="Run on: OIM host"
 source /etc/profile.d/omnia-env.sh
 printf '%s\n' "$SYSTEM_ADMIN_NIC_IPV4"
-printf '%s\n' "$SYSTEM_ADMIN_NIC_IPV6"
-printf '%s\n' "$SYSTEM_OIM_HOSTNAME"
 printf '%s\n' "$OMNIA_DATA_PATH"
 printf '%s\n' "$OMNIA_PROJECT_NAME"
 ```
