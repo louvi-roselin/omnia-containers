@@ -77,9 +77,9 @@ available.
   Core 2.21 or later, and Podman 5.8 or later. See the
   [Operating Systems Matrix](../Reference/SupportMatrix/operating_systems.md).
 - Set `SYSTEM_ADMIN_NIC_IPV4` in `src/main/omnia.env` to an IPv4 address
-  assigned to an OIM interface. Keep `OMNIA_PROJECT_NAME=project_default` for
-  this workflow because the current BuildStreaM setup role fixes its project
-  input and output directories to that name.
+  assigned to an OIM interface. BuildStreaM uses the project that
+  `OMNIA_PROJECT_NAME` names for its input and output directories. When the
+  variable is not set, the project is `project_default`.
 - Prepare the Repository Manager and Image Build Manager base services. The
   BuildStreaM precheck specifically requires running `pulp`, `minio-server`,
   and `registry` containers and the two modules' credential files.
@@ -150,8 +150,8 @@ available.
     orchestrator_path="${OMNIA_DATA_PATH}/orchestrator"
     ```
 
-    This workflow currently requires `OMNIA_PROJECT_NAME=project_default`, but
-    using the loaded variables keeps the data root portable.
+    The BuildStreaM input and output directories follow `OMNIA_PROJECT_NAME`.
+    Using the loaded variables keeps the data root and the project portable.
 
 For all environment and setup options, see
 [Configure the environment](../HowTo/main/configure_environment.md) and
@@ -403,9 +403,9 @@ For detailed operation and retry guidance, see
         the Slurm compute node and its service Kubernetes parent share `grp1`,
         and the compute node's `PARENT_SERVICE_TAG` identifies that worker.
         Populate `IB_NIC_NAME` and `IB_IP` together, or leave both empty. Use
-        unique lowercase hostnames without a domain suffix; by default, use
-        `nid001` through `nid999`. Custom hostnames are supported only when
-        `dns_enabled` is set to `false`. Ensure the admin addresses
+        unique lowercase hostnames without a domain suffix. With `dns_enabled: true`
+        (the default), use custom hostnames or `nid` hostnames with a non-zero
+        number, and mix both if needed; `nid0` and `nid000` are rejected. Ensure the admin addresses
         belong to a configured admin subnet and every functional group exists
         in `catalog_rhel.json` and has a successful image-build result.
 
@@ -437,9 +437,10 @@ For the complete procedure, see
 
 ### 8. Optionally enable automated cadence
 
-Cadence is disabled by default. Enable it only after the independent build and
-deploy inputs are complete and a writable local clone of the managed GitLab
-project is available on the OIM.
+The staged `build_stream_config.yml` sets `cadence.enabled: true`, so cadence is
+enabled on a fresh installation. If the independent build and deploy inputs are
+not complete, set `cadence.enabled` to `false` before deployment and enable it
+only after they are complete.
 
 Configure the `cadence` mapping in `build_stream_config.yml`, validate the
 file, and restart `playbook-watcher.service`. When a reconciliation finds RPM
@@ -493,7 +494,7 @@ For configuration, manual invocation, verification, and failure handling, see
     ```
 
 5. After a build pipeline, confirm the GitLab summary and BSM job state. Also
-   inspect the module outputs generated for `project_default`:
+   inspect the module outputs generated for the active project:
 
     ```bash title="Run on: OIM host"
     grep '^overall_status:' "$repo_manager_path/output/$OMNIA_PROJECT_NAME/repo_status.yml"
@@ -530,9 +531,10 @@ pipeline results.
 
 ## Troubleshooting
 
-- If the BuildStreaM input directory is missing, keep
-  `OMNIA_PROJECT_NAME=project_default` and rerun OIM setup or the BuildStreaM
-  `domain-init.sh`. The current executable role does not select another project.
+- If the BuildStreaM input directory is missing, confirm that
+  `OMNIA_PROJECT_NAME` names the project that you configured, and rerun OIM
+  setup or the BuildStreaM `domain-init.sh` with the same value. The BuildStreaM
+  directories follow that variable.
 - If the precheck fails, ensure `pulp`, `minio-server`, and `registry` are
   running and the two upstream credential files exist. The source precheck
   directs the operator to run `omnia.sh --prepare-base`.
