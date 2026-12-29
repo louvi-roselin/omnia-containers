@@ -13,6 +13,19 @@ names. The steps cover the GitLab host, the runner host, and the Omnia
 Infrastructure Manager (OIM), in that order. In the example, GitLab and the
 runner run on the same machine.
 
+The example registers a runner that runs untagged jobs. This matches the
+default, in which `gitlab_runner_tags` is empty and the BuildStreaM jobs have no
+tags. To restrict the jobs to a runner that you control, set
+`gitlab_runner_tags` as described in
+[Configure an External GitLab for BuildStreaM](configure_external_gitlab.md).
+The runner must then carry every configured tag. To let Omnia deploy the runner
+on the OIM, set `gitlab_runner_mode: "oim"` instead. In that case, you do not
+need the runner steps on this page. See
+[Deploy the runner on the OIM](configure_external_gitlab.md#deploy-the-runner-on-the-oim).
+
+For an internal laboratory host, see
+[Prepare a Lab GitLab Host for BuildStreaM](prepare_lab_gitlab_host.md).
+
 This page does not cover the generation of certificates. It also does not
 replace the GitLab and GitLab Runner documentation. After you complete these
 steps, continue with [Configure an External GitLab for BuildStreaM](configure_external_gitlab.md).
@@ -250,6 +263,11 @@ Perform these steps on the runner host, as root.
 
     In the GitLab UI, confirm that the runner is online.
 
+    This runner has no tags and runs untagged jobs. If you set
+    `gitlab_runner_tags` in `build_stream_config.yml`, create the runner with
+    those tags. Use the GitLab Runner documentation for your version to set the
+    tags of the runner.
+
 ### Configure the OIM
 
 Perform these steps on the OIM, as root.
@@ -276,12 +294,14 @@ Perform these steps on the OIM, as root.
    parameter is removed, and `build_stream_host` replaces it. The namespace must equal
    `GROUP_NAME`.
 
-    ```yaml title="File: /opt/omnia/build_stream/input/project_default/build_stream_config.yml"
+    ```yaml title="File: $OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml"
     enable_build_stream: true
     build_stream_host: "<OIM_IP>"
+    build_stream_port: 8010
     gitlab_mode: "external"
     gitlab_external_url: "https://<GITLAB_HOST>"
     gitlab_project_namespace: "omnia-lab"
+    gitlab_project_name: "omnia-catalog"
     gitlab_ca_cert_path: "/etc/pki/tls/certs/gitlab-ca.pem"
     ```
 

@@ -68,6 +68,11 @@ supports the following fields:
 same fields. Repository names may contain letters, numbers, underscores,
 periods, and hyphens.
 
+A repository `url` accepts a DNS hostname, an IPv4 address, or an IPv6 literal
+enclosed in brackets, for example `https://[fd00::95]/repo`. Validation rejects
+an IPv6 literal without brackets and reports that IPv6 literals in URLs must be
+bracketed.
+
 ### Subscription channel selection
 
 The effective subscription channel is selected in this order:
@@ -112,6 +117,16 @@ repositories:
           priority: 99
 ```
 
+### EPEL 10 repository configuration
+
+For RHEL 10 deployments, Fedora EPEL uses per-minor-version branching. When configuring the `epel` repository `url`, choose the appropriate endpoint based on your target node's operating system lifecycle:
+
+| Configured EPEL URL in `repo_manager_config.yml` | State on Fedora Server | Upstream HTTP Status | Example Failure / Success | Result in Pulp & DNF | Recommendation |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| **`https://dl.fedoraproject.org/pub/epel/10.0/...`**<br>*(or `10.1/`, `10.2/`)* | **Archived / EOL**<br>The `Everything/` directory was removed and replaced with a `README`. | **404 Not Found** | **Example:**<br>`GET .../pub/epel/10.2/Everything/x86_64/Packages/d/dkms-3.4.4-1.el10_2.noarch.rpm`<br>→ **`ClientResponseError: 404, message='Not Found'`** | ❌ **Fails Deployment**<br>Pulp cannot download uncached packages, causing DNF transactions to abort. | **Do not use hardcoded minor versions** on `dl.fedoraproject.org`. |
+| **`https://dl.fedoraproject.org/pub/epel/10/...`** | **Active Symlink**<br>Automatically advances to point to the current active minor release (e.g. `10.3/` → `10.4/`). | **200 OK** | **Example:**<br>`GET .../pub/epel/10/Everything/x86_64/repodata/repomd.xml`<br>→ **`HTTP/1.1 200 OK`** (Redirected internally to the active release) | ✅ **Succeeds Automatically**<br>Repository sync and package downloads continue working seamlessly across upstream minor version releases. | **Recommended Default** for all standard RHEL 10 deployments. |
+| **`https://archives.fedoraproject.org/pub/archive/epel/10.2/...`** | **Permanent Archive**<br>Frozen repository stored permanently on Fedora's archive network. | **200 OK** | **Example:**<br>`GET .../archive/epel/10.2/Everything/x86_64/Packages/d/dkms-3.4.4-1.el10_2.noarch.rpm`<br>→ **`HTTP/1.1 200 OK`** | ✅ **Succeeds for Fixed Version**<br>Provides the exact minor-version packages built specifically for RHEL 10.2. | **Targeted Fallback** when nodes are strictly pinned to older RHEL 10 minor versions and cannot use newer packages. |
+
 ## Registry entries
 
 A registry requires `base_url`, `port`, and `auth`. `auth.type` is `none` or
@@ -122,6 +137,13 @@ Manager credential file. The optional `tls` mapping supports `ca_path`,
 
 A catalog image source that uses the `registry` field must have a `name` that
 starts with the configured registry authority, i.e. `<host>[:<port>]/<image_path>`.
+
+The registry `base_url` accepts a DNS hostname, an IPv4 address, or a bracketed
+IPv6 literal. Repository Manager keeps the brackets in every derived `host` and
+`host:port` value. For example, the `base_url` `https://[fd00::95]` with port
+`443` produces `registries.private_registry.host` with the value `[fd00::95]:443`.
+This behavior describes input handling only. It does not extend Repository
+Manager upstream synchronization to IPv6-only sources.
 
 ## Usage example
 

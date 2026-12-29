@@ -27,8 +27,10 @@ The parent `.gitlab-ci.yml` routes requests to one of four child pipelines:
 | Cleanup | None | `cleanup` | Remove a selected image group and its associated artifacts. |
 
 The infrastructure deployment described on this page prepares these
-workflows. Cadence is optional and disabled by default; the build-only and
-deploy-only pipelines remain independently available.
+workflows. Cadence is optional. The staged `build_stream_config.yml` enables it
+(`cadence.enabled: true`); set it to `false` before deployment if you do not
+want periodic reconciliation. The build-only and deploy-only pipelines remain
+independently available.
 
 BuildStreaM also provides an **automated cleanup** feature that periodically evaluates image groups based on age-based retention policies and automatically deletes eligible artifacts. This feature is configured in the `retention` group of `build_stream_config.yml` and runs as an in-process scheduler within the BSM API container. See [Cleanup Operations](cleanup_operations.md) for details on both manual and automated cleanup.
 
@@ -97,13 +99,15 @@ brackets, and `gitlab_host` is ignored with a warning.
 
 ### Input contract
 
-The current entry playbook reads the following fixed runtime file:
+The entry playbook reads the following runtime file:
 
 ```text
-/opt/omnia/build_stream/input/project_default/build_stream_config.yml
+$OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml
 ```
 
-If `OMNIA_DATA_PATH` is changed, replace `/opt/omnia` with that value. Use `OMNIA_PROJECT_NAME=project_default` when initializing this module so that staged inputs and the entry playbook use the same project directory.
+The project directory follows `OMNIA_PROJECT_NAME`. When the variable is not set, the project is `project_default`. Use the same `OMNIA_PROJECT_NAME` value when you initialize this module, so that the staged inputs and the entry playbook use the same project directory.
+
+The GitLab pipeline files define `project_default` as the default value of `OMNIA_PROJECT_NAME` and use the value in the `omnia.env` file of the GitLab project when that file is present.
 
 `build_stream_config.yml` is the single consolidated BuildStreaM and GitLab configuration file. Do not create a separate `gitlab_config.yml`, and do not remove parameters from the supplied file.
 
@@ -126,15 +130,15 @@ If `OMNIA_DATA_PATH` is changed, replace `/opt/omnia` with that value. Use `OMNI
 | `gitlab_min_cpu_cores` | `2` | Minimum GitLab-host CPU count. |
 | `gitlab_puma_workers` | `2` | GitLab Puma worker count. |
 | `gitlab_sidekiq_concurrency` | `10` | GitLab Sidekiq concurrency. |
-| `cadence.enabled` | `false` | Enables the optional periodic RPM reconciliation and unified pipeline. |
-| `cadence.interval_seconds` | `86400`; minimum `3600` | Delay between cadence reconciliation cycles. |
-| `cadence.gitlab_repo_path` | Required when cadence is enabled | Writable local clone of the managed GitLab project on the OIM. |
+| `gitlab_project_ci_timeout` | `9000`; minimum `600` | Maximum runtime, in seconds, of a GitLab CI/CD pipeline job. Increase it for long-running image builds. |
+| `cadence.enabled` | `true` in the staged file; `false` when omitted | Enables the optional periodic RPM reconciliation and unified pipeline. |
+| `cadence.interval_days` | `7`; minimum `1` | Delay in days between cadence reconciliation cycles. |
 
 BuildStreaM creates and manages the following encrypted credential inputs during the credential phase:
 
 ```text
-/opt/omnia/build_stream/input/project_default/build_stream_credentials.yml
-/opt/omnia/build_stream/input/project_default/.build_stream_credentials_key
+$OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_credentials.yml
+$OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/.build_stream_credentials_key
 ```
 
 Provide each requested value when prompted. The `gitlab_root_password` and `gitlab_ssh_password` values apply to `hosted` mode. The `gitlab_api_token` value applies to `external` mode.
@@ -208,7 +212,8 @@ Configure the repo-manager and image-build-manager inputs before starting an ima
 3. Edit the staged BuildStreaM configuration:
 
     ```bash title="Run on: OIM host"
-    vi /opt/omnia/build_stream/input/project_default/build_stream_config.yml
+    source /etc/profile.d/omnia-env.sh
+    vi "$OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml"
     ```
 
     At minimum, set `enable_build_stream: true`, `gitlab_mode: "hosted"`, `build_stream_host`, and `gitlab_host`. Confirm that `build_stream_port` and `gitlab_https_port` are available.
@@ -243,7 +248,8 @@ Configure the repo-manager and image-build-manager inputs before starting an ima
 1. **Output contract:** On the OIM, inspect the status file produced by the `prepare` phase:
 
     ```bash title="Run on: OIM host"
-    cat /opt/omnia/build_stream/output/project_default/build_stream_status.yml
+    source /etc/profile.d/omnia-env.sh
+    cat "$OMNIA_DATA_PATH/build_stream/output/$OMNIA_PROJECT_NAME/build_stream_status.yml"
     ```
 
     A successful prepare operation produces this structure with values from `build_stream_config.yml`:
@@ -331,7 +337,7 @@ Configure the repo-manager and image-build-manager inputs before starting an ima
 
 ## Troubleshooting
 
-- **The project input directory does not exist:** Export `OMNIA_DATA_PATH=/opt/omnia` and `OMNIA_PROJECT_NAME=project_default`, then run `src/build_stream/domain-init.sh`. The current entry playbook requires `/opt/omnia/build_stream/input/project_default`.
+- **The project input directory does not exist:** Export `OMNIA_DATA_PATH` and `OMNIA_PROJECT_NAME` with the values of the project that you configured, then run `src/build_stream/domain-init.sh`. The entry playbook reads `$OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME`.
 - **The precheck reports missing containers or credentials:** Ensure `pulp`, `minio-server`, and `registry` are running and that the repo-manager and image-build-manager credential files listed in the input contract exist. The precheck directs the operator to run `omnia.sh --prepare-base` when these dependencies are absent.
 - **Configuration validation fails:** Use the consolidated `build_stream_config.yml`, set `enable_build_stream` to `true`, provide both host values (`build_stream_host` and, in `hosted` mode, `gitlab_host`), and keep both ports in the range `1`–`65535`. The configuration schema does not allow unsupported extra keys.
 - **`sshpass` or another package cannot be installed:** Run `dnf makecache` and correct the BaseOS/AppStream repository configuration on the affected host before retrying.
@@ -341,7 +347,8 @@ Configure the repo-manager and image-build-manager inputs before starting an ima
 - **The GitLab API is unreachable:** In `hosted` mode, verify the configured host and HTTPS port, firewall access, and the generated TLS files under `/root/gitlab-certs` on the GitLab host. In `external` mode, see [Configure an External GitLab for BuildStreaM](configure_external_gitlab.md#troubleshooting).
 - **In `hosted` mode, runner image deployment fails:** Verify outbound access to Docker Hub and the GitLab registry, available disk space, and any applicable registry pull limits. The source retries each image pull five times.
 - **The runner is not online:** In `hosted` mode, check `gitlab-runner.service`, the Podman socket, and the runner configuration under `/srv/gitlab-runner/config`. Changes to the GitLab port or project identity can invalidate the existing runner registration.
-- **Cadence does not start:** Confirm that the `cadence` mapping is valid,
-  `gitlab_repo_path` identifies a writable local Git clone, and the watcher was
-  restarted after enabling cadence.
+- **Cadence does not start:** Confirm that `cadence.enabled` is `true`, that the
+  `cadence` mapping contains only `enabled`, `interval_days`,
+  `sync_timeout_seconds`, and `sync_poll_interval_seconds`, and that the watcher
+  was restarted after enabling cadence.
 - **A GitLab port or project-name reconfiguration is required:** The source requires cleanup before redeployment. The supported `cleanup` tag removes the complete BuildStreaM deployment, including the GitLab cleanup that matches `gitlab_mode`, BSM, PostgreSQL, credentials, and runtime data; back up required data before using it. In `external` mode, the cleanup deletes a project that Omnia created. See [Clean up the external GitLab integration](configure_external_gitlab.md#clean-up-the-external-gitlab-integration).

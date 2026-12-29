@@ -127,6 +127,15 @@ when a category is set to `all`.
     use the separate `cleanup_pulp` tag only when you intend to decommission the
     service.
 
+!!! warning
+
+    The `cleanup` and `cleanup_pulp` tags remove the Pulp container, image,
+    configuration, and data, including the Pulp certificate and key. The Pulp
+    container loses its IPv4 and IPv6 published ports. Repository Manager must
+    synchronize the catalog content again on the next run. Use this cleanup to
+    recover from a certificate identity stop. For more information, see
+    [Repository Manager Stops Because the Pulp Certificate Lacks a Required Identity](../Troubleshooting/repo_manager/repo_manager.md#repository-manager-stops-because-the-pulp-certificate-lacks-a-required-identity).
+
 ## Verify cleanup
 
 Review the Repository Manager log at:

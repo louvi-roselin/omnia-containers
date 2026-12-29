@@ -9,10 +9,11 @@ files.
 ## Location
 
 ```text
-$OMNIA_DATA_PATH/build_stream/input/project_default/build_stream_config.yml
+$OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml
 ```
 
-The current entry playbook fixes the project directory to `project_default`.
+The project directory follows `OMNIA_PROJECT_NAME`. When the variable is not set,
+the project is `project_default`.
 
 ## Configuration parameters
 
@@ -26,7 +27,9 @@ The current entry playbook fixes the project directory to `project_default`.
 | `gitlab_external_url` | string (HTTPS URL) | Required when `gitlab_mode` is `external` | Empty |
 | `gitlab_project_namespace` | string (GitLab group path) | Required when `gitlab_mode` is `external` | Empty |
 | `gitlab_ca_cert_path` | string (file path) | Optional, `external` mode only | Empty |
-| `gitlab_project_name` | string | Optional | `omnia-catalog` |
+| `gitlab_runner_mode` | string: `gitlab_host`, `external`, or `oim` | Optional | Empty (takes the default of `gitlab_mode`) |
+| `gitlab_runner_tags` | list of strings | Optional, `external` mode only | `[]` |
+| `gitlab_project_name` | string | Optional in the staged file. Required nonempty when `gitlab_mode` is `external`; keep the key in the file. | `omnia-catalog` in the staged file |
 | `gitlab_project_visibility` | string | Optional: `private`, `internal`, or `public` | `private` |
 | `gitlab_default_branch` | string | Optional | `main` |
 | `gitlab_https_port` | integer | Optional | `443` |
@@ -36,12 +39,15 @@ The current entry playbook fixes the project directory to `project_default`.
 | `gitlab_min_cpu_cores` | integer | Optional | `2` |
 | `gitlab_puma_workers` | integer | Optional | `2` |
 | `gitlab_sidekiq_concurrency` | integer | Optional | `10` |
-| `cadence.enabled` | boolean | Optional | `false` |
-| `cadence.interval_seconds` | integer | Optional; minimum `86400` (1 day) | `604800` (7 days) |
-| `cadence.gitlab_repo_path` | string | Required and nonempty when cadence is enabled | Empty |
-| `cadence.playbook_name` | string | Optional; retain the allow-listed `repo_sync.yml` value | `repo_sync.yml` |
+| `gitlab_project_ci_timeout` | integer (seconds) | Optional; minimum `600` | `9000` (2.5 hours) |
+| `cadence.enabled` | boolean | Optional | `true` in the staged `build_stream_config.yml`; `false` when the key is omitted |
+| `cadence.interval_days` | integer | Optional; minimum `1` (1 day) | `7` (7 days) |
 | `cadence.sync_timeout_seconds` | integer | Optional; minimum `60` | `3600` |
 | `cadence.sync_poll_interval_seconds` | integer | Optional; `1` through `300` | `10` |
+| `retention.auto_cleanup_enabled` | boolean | Optional | `true`; enabled by default |
+| `retention.retention_age_days` | integer | Optional; minimum `1` | `90` |
+| `retention.min_keep_count` | integer | Optional; minimum `0` | `5` |
+| `retention.evaluation_interval_hours` | integer | Optional; minimum `1` | `24` |
 | `log_tail_lines_default` | integer | Optional; `1` through `log_tail_lines_max` | `50` |
 | `log_tail_lines_max` | integer | Optional; `1` through `10000` | `10000` |
 | `max_log_response_bytes` | integer | Optional; `1024` through `52428800` (50 MiB) | `10485760` (10 MiB) |
@@ -62,9 +68,32 @@ The identifier combines the catalog identifier and version in the format
 `<catalog.identifier>-v<catalog.version>`.
 
 The cadence settings control the periodic watcher operation. They do not
-belong in either catalog JSON file. `gitlab_repo_path` must identify a writable
-local clone of the managed GitLab project on the OIM. The watcher reads this
-configuration when `playbook-watcher.service` starts.
+belong in either catalog JSON file. The watcher reloads these settings at the
+start of each cycle. The cadence catalog file name (`cadence_catalog_rhel.json`)
+and the reconciliation playbook (`repo_sync.yml`) are fixed and cannot be
+configured.
+
+!!! warning "Cadence is enabled in the staged configuration"
+
+    The `build_stream_config.yml` file that Omnia stages on the OIM sets
+    `cadence.enabled: true`. When the `enabled` key or the `cadence` mapping is
+    omitted, the built-in value is `false`. A fresh installation that uses the
+    staged file therefore has cadence enabled. The first reconciliation starts
+    after `interval_days` (7 days by default). After a successful reconciliation,
+    BuildStreaM runs the cadence pipeline, which builds and deploys images.
+
+    To prevent periodic reconciliation, builds, and deployments, set
+    `cadence.enabled` to `false` in `build_stream_config.yml` before you deploy
+    BuildStreaM. The watcher applies a change at the start of its next cycle
+    without a service restart.
+
+!!! note
+
+    The `cadence` mapping accepts only `enabled`, `interval_days`,
+    `sync_timeout_seconds`, and `sync_poll_interval_seconds`. If an existing
+    `build_stream_config.yml` contains `interval_seconds`, `gitlab_repo_path`, or
+    `playbook_name`, remove these keys and use `interval_days` to set the
+    polling interval. Validation rejects the removed keys.
 
 ### GitLab mode settings
 
@@ -74,12 +103,14 @@ message `gitlab_mode must be 'hosted' or 'external'.`
 
 | Parameter | Description |
 |---|---|
-| `gitlab_mode` | `hosted`: Omnia installs GitLab CE and a runner on `gitlab_host`. `external`: Omnia connects to your GitLab through its REST API and does not install GitLab or a runner. |
 | `gitlab_host` | Hostname or IPv4 address of the server on which Omnia installs GitLab. Required for `hosted`. The OIM must be able to reach it. Omnia refuses an IPv6 address in `hosted` mode. For more information, see [Host address settings](#host-address-settings). |
 | `gitlab_external_url` | HTTPS URL of your GitLab instance, for example `https://gitlab.example.com`. The host part is a hostname, an IPv4 address, or an IPv6 address in brackets, for example `https://[<ipv6-address>]`. The URL can include a port and a path. The instance must run GitLab 17.x or later. |
 | `gitlab_project_namespace` | GitLab group path in which BuildStreaM creates the project, for example `infra/omnia-builds`. The group must exist. The token user needs the Owner or Maintainer role on it and the right to create projects in it. |
 | `gitlab_host_key_fingerprint` | `hosted` mode only. SHA-256 fingerprint of the SSH host key of the GitLab host. When you set it, Omnia refuses a host whose key does not match, and it also compares the value with a key for the host that is already in `known_hosts`. When you leave it empty, Omnia trusts the key on first contact and prints the fingerprint as a warning. |
-| `gitlab_ca_cert_path` | Path to a PEM bundle of CA certificates that BuildStreaM uses for its own HTTPS calls to your GitLab. The file must exist, contain certificates and no private key, be 1 MiB or smaller, and be owned by root with mode `0644` or stricter. When you omit it, BuildStreaM uses the system trust store. Configure the same CA on your runner yourself. |
+| `gitlab_mode` | `hosted`: Omnia installs GitLab CE and a runner on `gitlab_host`. `external`: Omnia connects to your GitLab through its REST API and does not install GitLab. The runner depends on `gitlab_runner_mode`. |
+| `gitlab_ca_cert_path` | Path to a PEM bundle of CA certificates that BuildStreaM uses for its own HTTPS calls to your GitLab. The file must exist, contain certificates and no private key, be 1 MiB or smaller, and be owned by root with mode `0644` or stricter. When you omit it, BuildStreaM uses the system trust store. With `gitlab_runner_mode: external`, configure the same CA on your runner yourself. With `oim`, Omnia installs it for the OIM runner. |
+| `gitlab_runner_mode` | Where the runner runs. `gitlab_host` is the only value that `hosted` mode allows, and it is the default for `hosted`. `external` mode allows `external` and `oim`. With `external`, which is the default for `external` mode, you provide a runner that can reach the BuildStreaM API, and Omnia deploys none. With `oim`, Omnia deploys and manages one locked, protected, rootless project runner on the OIM, which requires GitLab CE or EE 19.x. Any other combination fails validation before Omnia changes any GitLab or OIM resource. To switch from `oim` to `external`, run the external GitLab cleanup first. |
+| `gitlab_runner_tags` | Strict routing tags for `external` mode. The list contains 0 to 10 unique values. Each value has 1 to 64 characters, starts with a letter or a digit, and contains only letters, digits, and `.`, `_`, `:`, `+`, `/`, and `-`. Duplicates are rejected without regard to case. BuildStreaM adds the tags to the `default` block of every managed pipeline file that defines jobs that run on a runner, so every job needs a runner that carries all of the tags. The setup fails before it synchronizes the pipeline files when no online project runner carries them. With `oim`, the OIM runner is registered with exactly these tags and rejects untagged jobs. An empty list keeps the jobs untagged, and the setup logs a warning. In `hosted` mode, BuildStreaM ignores the list and logs a warning. |
 
 In `hosted` mode, BuildStreaM ignores `gitlab_external_url` and
 `gitlab_project_namespace` and logs a warning. In `external` mode, the personal
@@ -171,6 +202,38 @@ In `external` mode, the host part of `gitlab_external_url` is a hostname, an IPv
 address, or an IPv6 address in brackets. BuildStreaM rejects an IPv6 address
 without brackets and reports `IPv6 literals must be bracketed`. If you use a
 bracketed IPv6 address, the GitLab certificate must name that address.
+### GitLab project CI timeout
+
+`gitlab_project_ci_timeout` sets the maximum runtime, in seconds, of a GitLab
+CI/CD pipeline job in the GitLab project that BuildStreaM manages. GitLab stops
+a job that runs longer than this value. The value is an integer of at least
+`600` (10 minutes). The default is `9000` (2.5 hours). Increase the value for
+long-running image builds. The setting applies to both `hosted` and `external`
+modes.
+
+!!! note
+
+    In `hosted` mode, the project creation task reads `gitlab_project_ci_timeout`
+    without a fallback value, so keep the key in `build_stream_config.yml`. In
+    `external` mode, BuildStreaM uses `9000` when the key is missing.
+
+### Automatic image cleanup (retention) settings
+
+The `retention` group controls the automatic cleanup of image groups. Automatic
+cleanup is enabled by default (`auto_cleanup_enabled: true`).
+
+| Parameter | Description |
+|---|---|
+| `auto_cleanup_enabled` | Enables or disables automatic image cleanup. When `false`, the scheduler skips the whole cleanup cycle. |
+| `retention_age_days` | Age in days after which a never-deployed image group is cleaned up. |
+| `min_keep_count` | Minimum number of image groups that BuildStreaM always keeps for each functional group. |
+| `evaluation_interval_hours` | Interval in hours between automatic cleanup cycles. The first cycle runs 5 minutes after the BuildStreaM API container starts. |
+
+BuildStreaM re-reads the `retention` settings every minute, so a change applies
+without a restart. When a value is invalid, BuildStreaM logs a warning and keeps
+the last valid settings. For the cleanup criteria, how to disable automatic
+cleanup, and verification, see
+[Clean Up BuildStreaM Image Groups](../../HowTo/build_stream/cleanup_operations.md).
 
 ### Pipeline log observability settings
 
@@ -235,9 +298,10 @@ rules still apply. After you change the section, restart
 
 ## Usage example
 
-The following example uses a GitLab that Omnia deploys.
+The following example uses a GitLab that Omnia deploys. It sets
+`cadence.enabled` to `false`; the staged file sets it to `true`.
 
-```yaml title="File: /opt/omnia/build_stream/input/project_default/build_stream_config.yml"
+```yaml title="File: $OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml"
 enable_build_stream: true
 build_stream_host: "<oim-hostname-or-address>"
 build_stream_port: 8010
@@ -252,14 +316,19 @@ gitlab_min_memory_gb: 4
 gitlab_min_cpu_cores: 2
 gitlab_puma_workers: 2
 gitlab_sidekiq_concurrency: 10
+gitlab_project_ci_timeout: 9000
 
 cadence:
   enabled: false
-  interval_seconds: 604800
-  gitlab_repo_path: ""
-  playbook_name: "repo_sync.yml"
+  interval_days: 7
   sync_timeout_seconds: 3600
   sync_poll_interval_seconds: 10
+
+retention:
+  auto_cleanup_enabled: true
+  retention_age_days: 90
+  min_keep_count: 5
+  evaluation_interval_hours: 24
 
 log_tail_lines_default: 50
 log_tail_lines_max: 10000
@@ -274,16 +343,22 @@ redaction:
 ```
 
 The following example uses a GitLab that you manage. It sets only the
-parameters that `external` mode needs, and it adds one redaction entry.
+parameters that `external` mode needs, deploys the runner on the OIM with two
+routing tags, and adds one redaction entry.
 
-```yaml title="File: /opt/omnia/build_stream/input/project_default/build_stream_config.yml"
+```yaml title="File: $OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml"
 enable_build_stream: true
 build_stream_host: "<oim-hostname-or-address>"
 build_stream_port: 8010
 gitlab_mode: "external"
 gitlab_external_url: "https://gitlab.example.com"
 gitlab_project_namespace: "infra/omnia-builds"
+gitlab_project_name: "omnia-catalog"
 gitlab_ca_cert_path: "/etc/pki/tls/certs/gitlab-ca.pem"
+gitlab_runner_mode: "oim"
+gitlab_runner_tags:
+  - "site-private"
+  - "bsm-access"
 
 redaction:
   additional_secret_key_names: ["vault_pass"]
