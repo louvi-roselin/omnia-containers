@@ -36,6 +36,7 @@ the project is `project_default`.
 | `gitlab_min_cpu_cores` | integer | Optional | `2` |
 | `gitlab_puma_workers` | integer | Optional | `2` |
 | `gitlab_sidekiq_concurrency` | integer | Optional | `10` |
+| `gitlab_project_ci_timeout` | integer (seconds) | Optional; minimum `600` | `9000` (2.5 hours) |
 | `cadence.enabled` | boolean | Optional | `true` in the staged `build_stream_config.yml`; `false` when the key is omitted |
 | `cadence.interval_days` | integer | Optional; minimum `1` (1 day) | `7` (7 days) |
 | `cadence.sync_timeout_seconds` | integer | Optional; minimum `60` | `3600` |
@@ -106,6 +107,21 @@ In `hosted` mode, BuildStreaM ignores `gitlab_external_url` and
 access token is not a parameter of this file. You store it as
 `gitlab_api_token` in the encrypted credential file. For the procedure, see
 [Configure an External GitLab for BuildStreaM](../../HowTo/build_stream/configure_external_gitlab.md).
+
+### GitLab project CI timeout
+
+`gitlab_project_ci_timeout` sets the maximum runtime, in seconds, of a GitLab
+CI/CD pipeline job in the GitLab project that BuildStreaM manages. GitLab stops
+a job that runs longer than this value. The value is an integer of at least
+`600` (10 minutes). The default is `9000` (2.5 hours). Increase the value for
+long-running image builds. The setting applies to both `hosted` and `external`
+modes.
+
+!!! note
+
+    In `hosted` mode, the project creation task reads `gitlab_project_ci_timeout`
+    without a fallback value, so keep the key in `build_stream_config.yml`. In
+    `external` mode, BuildStreaM uses `9000` when the key is missing.
 
 ### Pipeline log observability settings
 
@@ -188,6 +204,7 @@ gitlab_min_memory_gb: 4
 gitlab_min_cpu_cores: 2
 gitlab_puma_workers: 2
 gitlab_sidekiq_concurrency: 10
+gitlab_project_ci_timeout: 9000
 
 cadence:
   enabled: false

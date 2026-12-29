@@ -90,6 +90,7 @@ The GitLab pipeline files define `project_default` as the default value of `OMNI
 | `gitlab_min_cpu_cores` | `2` | Minimum GitLab-host CPU count. |
 | `gitlab_puma_workers` | `2` | GitLab Puma worker count. |
 | `gitlab_sidekiq_concurrency` | `10` | GitLab Sidekiq concurrency. |
+| `gitlab_project_ci_timeout` | `9000`; minimum `600` | Maximum runtime, in seconds, of a GitLab CI/CD pipeline job. Increase it for long-running image builds. |
 | `cadence.enabled` | `true` in the staged file; `false` when omitted | Enables the optional periodic RPM reconciliation and unified pipeline. |
 | `cadence.interval_days` | `7`; minimum `1` | Delay in days between cadence reconciliation cycles. |
 
