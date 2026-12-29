@@ -26,6 +26,10 @@ image artifacts periodically and deletes those that meet retention criteria.
 The scheduler runs within the BuildStreaM API container and
 evaluates image groups based on configured age-based retention policies.
 
+!!! warning "Automatic cleanup is enabled by default"
+
+    Automatic cleanup is enabled by default (`retention.auto_cleanup_enabled: true`). After the BuildStreaM API container starts, the scheduler evaluates image groups and deletes the S3 images and artifacts of the groups that meet the retention criteria. The first cleanup cycle runs 5 minutes after the container starts. To prevent automatic deletion, disable automatic cleanup before you deploy BuildStreaM. For more information, see [Disable Automated Cleanup](#disable-automated-cleanup).
+
 !!! warning
 
     Do not cancel a running GitLab pipeline or stage. Cancellation prevents some pipeline steps from executing, which leaves the BuildStreaM job in an intermediate, inconsistent state.
@@ -49,7 +53,7 @@ Automated cleanup is configured in the `retention` group of
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `auto_cleanup_enabled` | boolean | false | Enable or disable automatic cleanup |
+| `auto_cleanup_enabled` | boolean | true | Enable or disable automatic cleanup. Automatic cleanup is enabled by default. Set the value to `false` to disable it. |
 | `retention_age_days` | integer | 90 | Minimum age in days before an image is eligible for cleanup (must be ≥ 1) |
 | `min_keep_count` | integer | 5 | Minimum number of image groups to retain per catalog identifier (must be ≥ 0) |
 | `evaluation_interval_hours` | integer | 24 | Interval in hours between cleanup evaluation cycles (must be ≥ 1) |
@@ -86,6 +90,42 @@ A failure on one image group does not stop the cleanup of other image groups.
 - Invalid configuration values are rejected with a warning; the last known-good
   settings remain in effect
 - An unreadable configuration file does not reset the scheduler to defaults
+- The scheduler re-reads the `retention` settings every minute, so a change
+  applies without restarting the BuildStreaM API container
+- When the configuration file or the `retention` group is missing, the built-in
+  defaults apply, which include `auto_cleanup_enabled: true`
+
+#### Disable Automated Cleanup
+
+To prevent automatic deletion of image groups, disable automatic cleanup before
+you deploy BuildStreaM:
+
+1. Open `build_stream_config.yml`.
+
+2. In the `retention` group, set `auto_cleanup_enabled` to `false`:
+
+    ```yaml title="File: build_stream_config.yml"
+    retention:
+      auto_cleanup_enabled: false
+    ```
+
+3. Save the file and continue with the BuildStreaM deployment.
+
+When `auto_cleanup_enabled` is `false`, the scheduler skips the whole cleanup
+cycle. You can still clean up image groups with the manual cleanup pipeline.
+
+To enable automatic cleanup again, set `auto_cleanup_enabled` to `true`.
+
+!!! note "Upgrade advisory"
+
+    Automatic cleanup is enabled by default. If your existing
+    `build_stream_config.yml` does not contain a `retention` group, the built-in
+    defaults apply after the upgrade. Automatic cleanup is then enabled with
+    `retention_age_days: 90`, `min_keep_count: 5`, and
+    `evaluation_interval_hours: 24`. If you do not want automatic cleanup,
+    add the `retention` group with `auto_cleanup_enabled: false` to
+    `build_stream_config.yml` before you upgrade, or review the retention
+    settings and adjust them to your requirements.
 
 ### Manual Cleanup Procedure
 
