@@ -278,9 +278,11 @@ Perform these steps on the OIM, as root.
     ```yaml title="File: /opt/omnia/build_stream/input/project_default/build_stream_config.yml"
     enable_build_stream: true
     build_stream_host_ip: "<OIM_IP>"
+    build_stream_port: 8010
     gitlab_mode: "external"
     gitlab_external_url: "https://<GITLAB_HOST>"
     gitlab_project_namespace: "omnia-lab"
+    gitlab_project_name: "omnia-catalog"
     gitlab_ca_cert_path: "/etc/pki/tls/certs/gitlab-ca.pem"
     ```
 

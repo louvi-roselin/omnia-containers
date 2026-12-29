@@ -26,7 +26,7 @@ The current entry playbook fixes the project directory to `project_default`.
 | `gitlab_external_url` | string (HTTPS URL) | Required when `gitlab_mode` is `external` | Empty |
 | `gitlab_project_namespace` | string (GitLab group path) | Required when `gitlab_mode` is `external` | Empty |
 | `gitlab_ca_cert_path` | string (file path) | Optional, `external` mode only | Empty |
-| `gitlab_project_name` | string | Optional | `omnia-catalog` |
+| `gitlab_project_name` | string | Optional in the staged file. Required nonempty when `gitlab_mode` is `external`; keep the key in the file. | `omnia-catalog` in the staged file |
 | `gitlab_project_visibility` | string | Optional: `private`, `internal`, or `public` | `private` |
 | `gitlab_default_branch` | string | Optional | `main` |
 | `gitlab_https_port` | integer | Optional | `443` |
@@ -216,6 +216,7 @@ build_stream_port: 8010
 gitlab_mode: "external"
 gitlab_external_url: "https://gitlab.example.com"
 gitlab_project_namespace: "infra/omnia-builds"
+gitlab_project_name: "omnia-catalog"
 gitlab_ca_cert_path: "/etc/pki/tls/certs/gitlab-ca.pem"
 
 redaction:

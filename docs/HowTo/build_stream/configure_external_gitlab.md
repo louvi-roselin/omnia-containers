@@ -77,19 +77,22 @@ files, see [Prepare an External GitLab and Runner](prepare_external_gitlab.md).
     ```yaml title="File: /opt/omnia/build_stream/input/project_default/build_stream_config.yml"
     enable_build_stream: true
     build_stream_host_ip: "<OIM_IP>"
+    build_stream_port: 8010
     gitlab_mode: "external"
     gitlab_external_url: "https://<GITLAB_HOST>"
     gitlab_project_namespace: "<GROUP_NAME>"
+    gitlab_project_name: "omnia-catalog"
     gitlab_ca_cert_path: "/etc/pki/tls/certs/gitlab-ca.pem"
     ```
 
     | Parameter | Requirement | Description |
     |---|---|---|
+    | `build_stream_port` | Required | Port of the BuildStreaM API. The staged file sets `8010`. Validation fails when the key is missing and BuildStreaM is enabled. |
     | `gitlab_mode` | Required | Set to `external`. |
     | `gitlab_external_url` | Required | HTTPS URL of your GitLab instance. A port and a path are allowed. |
     | `gitlab_project_namespace` | Required | GitLab group path in which BuildStreaM creates the project. Use letters, digits, `_`, `.`, `-`, and `/`. |
     | `gitlab_ca_cert_path` | Optional | Path to a PEM CA bundle that BuildStreaM uses for its own HTTPS calls to GitLab. When you omit it, BuildStreaM uses the system trust store. |
-    | `gitlab_project_name` | Optional | Project name. The default is `omnia-catalog`. |
+    | `gitlab_project_name` | Required | Project name. The staged file sets `omnia-catalog`. In `external` mode, validation requires a nonempty value, so keep this key in the file. |
     | `gitlab_project_visibility` | Optional | `private`, `internal`, or `public`. The default is `private`. |
     | `gitlab_default_branch` | Optional | Branch for repository and API operations. The default is `main`. |
 
@@ -299,6 +302,10 @@ summary states whether the project was deleted or preserved.
 - **Validation reports that `gitlab_external_url` or `gitlab_project_namespace`
   is required or invalid:** Provide an HTTPS URL, for example
   `https://gitlab.example.com`, and a group path such as `infra/omnia-builds`.
+- **Validation reports that `gitlab_external_url`, `gitlab_project_namespace`,
+  or `gitlab_project_name` contains invalid characters or template syntax:**
+  The message also appears when `gitlab_project_name` is missing or empty. Set
+  `gitlab_project_name` to a nonempty value, for example `omnia-catalog`.
 - **The CA certificate is rejected:** Confirm that the file exists, contains
   PEM certificates and no private key, is 1 MiB or smaller, is owned by root,
   and has mode `0644` or stricter.
