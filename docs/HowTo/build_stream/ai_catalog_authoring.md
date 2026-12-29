@@ -68,6 +68,15 @@ stacks, storage, network, packages, sources, and output requirements. The skill
 asks for missing decisions and presents the configuration for confirmation
 before creating the catalog.
 
+!!! warning "Approve a generated catalog before you use it"
+
+    The skill creates the catalog as a draft. The draft contains an
+    `operator_review` object with `approved: false` and `status: pending`.
+    Validation fails for a generated catalog until you review it and record the
+    approval. After a completed review, set `approved` to `true` and `status` to
+    `approved`, and record the reviewer. For the structure and accepted values,
+    see [Operator review metadata for generated catalogs](../../Reference/SampleFiles/catalog_json.md#operator-review-metadata-for-generated-catalogs).
+
 ### Core catalog generation examples
 
 The following examples demonstrate common catalog generation scenarios for
@@ -273,6 +282,29 @@ Verify that:
 - The result reflects the intended catalog and requested scope.
 - Any unresolved information is clearly identified, and all proposed catalog
   changes are reviewed and approved before they are applied.
+- A generated catalog contains the operator review approval metadata and passes
+  validation.
+
+To validate a reviewed catalog, run the catalog validation. Use `catalog_input`
+to select the catalog file. When you omit it, the command validates the catalog
+that `CATALOG_FILE_PATH` selects.
+
+=== "Using omnia.sh (recommended)"
+
+    ```bash title="Run on: OIM host"
+    cd <OMNIA_SOURCE_PATH>/src/main
+    ./omnia.sh --run repo_manager --tags catalog_validate \
+      -e "catalog_input=/absolute/path/to/catalog.json"
+    ```
+
+=== "Using ansible-playbook"
+
+    ```bash title="Run on: OIM host"
+    source /opt/omnia/activate-omnia.sh
+    cd <OMNIA_SOURCE_PATH>/src/repo_manager/playbooks
+    ansible-playbook repo_manager.yml --tags catalog_validate \
+      -e "catalog_input=/absolute/path/to/catalog.json"
+    ```
 
 ## Next steps
 
@@ -306,3 +338,14 @@ Ensure that all packages specify a valid `packagetype`. Supported package types
 include `rpm`, `rpm_repo`, `image`, `tarball`, `git`, `manifest`, and
 `pip_module`. Refer to [Package definitions in the Catalog JSON reference](../../Reference/SampleFiles/catalog_json.md#package-definitions)
 for the complete list of allowed package types and their required metadata fields.
+
+### Validation reports a missing operator review approval
+
+Validation fails with `Generated catalog lacks valid operator review approval
+(ER-BSM-001 authoring gate)`. The catalog is treated as generated, and its
+`operator_review` metadata is missing, pending, or not approved.
+
+Review the catalog. After the review is complete, set `approved` to `true` and
+`status` to `approved` in the `operator_review` object of the `catalog` object,
+and validate the catalog again. For the structure and accepted values, see
+[Operator review metadata for generated catalogs](../../Reference/SampleFiles/catalog_json.md#operator-review-metadata-for-generated-catalogs).
