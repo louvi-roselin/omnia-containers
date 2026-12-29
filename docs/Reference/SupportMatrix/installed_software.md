@@ -43,7 +43,7 @@ The tables use the following version semantics:
 
 ## Build Stream
 
-Omnia installs the GitLab CE, GitLab Runner, GitLab Runner Helper Image, and Alpine Runner Image components in `hosted` mode only. In `external` mode, you provide GitLab and the runner.
+Omnia installs the GitLab CE, GitLab Runner, GitLab Runner Helper Image, and Alpine Runner Image components in `hosted` mode only. In `external` mode, you provide GitLab. You also provide the runner, unless you set `gitlab_runner_mode: oim`, in which case Omnia deploys the runner on the OIM.
 
 ||| Component | Version | License | Purpose |
 ||| --- | --- | --- | --- |
