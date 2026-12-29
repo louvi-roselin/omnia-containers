@@ -41,6 +41,11 @@ Required provisioning flows validate `overall_status: success`, operating
 system metadata, repository mappings, and the Pulp certificate path. The
 certificate file must exist.
 
+Repository Manager writes every URL in `repo_status.yml` with the Pulp endpoint
+hostname, not the IPv4 address. Each node must resolve that hostname through
+cluster DNS or `/etc/hosts` and must trust the current Pulp certificate. For more
+information, see the [Repository Manager Domain Contract](repo_manager_contract.md).
+
 #### Structure
 
 Repository and artifact names vary according to the selected catalog.
@@ -62,6 +67,8 @@ overall_status_by_version:
   "10.0": "success"
 
 repo_manager:
+  hostname: "oim.example.com"
+  ipv6: "fd00::150"
   port: 2225
   certificates:
     server_crt: "$OMNIA_DATA_PATH/repo_manager/pulp_config/settings/certs/pulp_webserver.crt"
@@ -71,10 +78,10 @@ repositories:
   "10.0":
     x86_64:
       baseos:
-        url: "https://192.0.2.10:2225/pulp/content/.../baseos/"
+        url: "https://oim.example.com:2225/pulp/content/.../baseos/"
         priority: 100
       appstream:
-        url: "https://192.0.2.10:2225/pulp/content/.../appstream/"
+        url: "https://oim.example.com:2225/pulp/content/.../appstream/"
     aarch64: {}
 
 registries:
@@ -88,15 +95,15 @@ registries:
 file_repos:
   x86_64:
     tarball:
-      example_tarball: "https://192.0.2.10:2225/pulp/content/.../tarball/"
+      example_tarball: "https://oim.example.com:2225/pulp/content/.../tarball/"
     pip_module:
-      example_module: "https://192.0.2.10:2225/pypi/.../pip_module/"
+      example_module: "https://oim.example.com:2225/pypi/.../pip_module/"
   aarch64: {}
 
-tarball_base_url: "https://192.0.2.10:2225/pulp/content/.../tarball/"
-pip_base_url: "https://192.0.2.10:2225/pypi/.../pip_module/"
-offline_tarball_path: "https://192.0.2.10:2225/pulp/content/.../tarball/"
-offline_pip_module_path: "https://192.0.2.10:2225/pypi/.../pip_module/"
+tarball_base_url: "https://oim.example.com:2225/pulp/content/.../tarball/"
+pip_base_url: "https://oim.example.com:2225/pypi/.../pip_module/"
+offline_tarball_path: "https://oim.example.com:2225/pulp/content/.../tarball/"
+offline_pip_module_path: "https://oim.example.com:2225/pypi/.../pip_module/"
 ```
 
 ### `build_status.yml`
