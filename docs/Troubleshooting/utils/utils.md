@@ -127,12 +127,37 @@ Slurm configuration management, and cleanup workflows. The Utils Ansible log is
 ??? note "Resolution"
 
     1. For `nodes_slurm.yaml`, confirm that at least one node's `group` begins
-       with `slurm_control_node_` and includes its administrative IP.
+       with `slurm_control_node_` and has an IPv4 admin address.
     2. For `pxe_mapping_file.csv`, confirm that `FUNCTIONAL_GROUP_NAME`,
-       `HOSTNAME`, and `ADMIN_IP` are populated for a
-       `slurm_control_node_*` row.
+       `HOSTNAME`, and `ADMIN_IPV4` (or the deprecated `ADMIN_IP`) are
+       populated for a `slurm_control_node_*` row.
     3. Correct `pxe_mapping_path` when the wrong mapping was selected and rerun
        the operation.
+
+## PXE mapping file validation fails
+
+???+ note "Symptom"
+
+    A Slurm configuration operation stops with a message that starts with
+    `PXE mapping file <path>`, or shows a warning about the `ADMIN_IP` column.
+    The message ends with `No Slurm configuration was changed.`, except for the
+    controller-group message, which is shown in the previous entry.
+
+??? note "Resolution"
+
+    | Message | Cause | Resolution |
+    |---|---|---|
+    | `has both 'ADMIN_IP' and 'ADMIN_IPV4' columns. Remove 'ADMIN_IP' (deprecated) and keep 'ADMIN_IPV4'.` | The header mixes the previous and the new column names. | Delete the `ADMIN_IP` column, or use the file as the Orchestrator wrote it. |
+    | `has neither an 'ADMIN_IPV4' nor an 'ADMIN_IP' column. Found columns: <list>.` | The CSV file has no admin address column. | Use the Orchestrator `pxe_mapping_file.csv`. |
+    | `is missing the required column(s): <list>.` | `HOSTNAME` or `FUNCTIONAL_GROUP_NAME` is missing. | Add the column. |
+    | `column '<column>' must hold an IPv4 address for every node. Invalid value(s): <node>='<value>'.` | A CSV node has an IPv6, malformed, or empty admin address. | Enter a valid IPv4 address for each node that the message lists. |
+    | `node(s) <names> have no IPv4 admin address (address name 'management' or any IPv4 address). An IPv4 admin address is required.` | A YAML node has no IPv4 address. | Add an IPv4 address named `management` to each node that the message lists. |
+    | `has no 'nodes' list.` | The YAML file has no `nodes` list. | Use the generated `nodes_slurm.yaml`. |
+    | `node(s) at position(s) <numbers> of the 'nodes' list have no 'name' or no 'group'.` | A YAML node is incomplete. | Add `name` and `group` to the nodes at the listed positions. |
+    | `DEPRECATION WARNING: the 'ADMIN_IP' column of <path> is deprecated and will be removed in a future release. Use 'ADMIN_IPV4' instead.` | The file uses the previous header. The run continues. | Rename the column to `ADMIN_IPV4`. |
+
+    For the accepted headers and address selection, see
+    [Mapping file format](../../Reference/Configuration/slurm_config_util_config.md#mapping-file-format).
 
 ## Slurm backup destination fails
 
