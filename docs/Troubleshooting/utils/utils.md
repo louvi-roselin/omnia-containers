@@ -73,6 +73,10 @@ Slurm configuration management, and cleanup workflows. The Utils Ansible log is
     3. Do not use IPv4 loopback, `0.0.0.0`, or `255.255.255.255`.
     4. Rerun `./omnia.sh --run utils --tags collect`.
 
+    The role-level check reports only the first invalid value. The input
+    validator names every group and value that is not valid. Correct all
+    reported values before you rerun.
+
     For the accepted forms, see
     [collect_pxe.yml](../../Reference/Configuration/collect_pxe.md#accepted-node-address-forms).
 
@@ -323,22 +327,77 @@ Slurm configuration management, and cleanup workflows. The Utils Ansible log is
 
 ???+ note "Symptom"
 
-    Validation of `oci_image_ingest_config.yml` reports one of the following:
+    Validation of `oci_image_ingest_config.yml` reports one of the following
+    (`<name>` is the registry name and `<host>` is the value that you set):
 
-    - `registry_host (or registry_hostname) must not include a port; use
-      registry_port`
-    - `'registry_hostname' and 'registry_host' are both set with different
-      values`
-    - A warning that `registry_hostname` is deprecated.
+    - `registries[<name>]: registry_host (or registry_hostname) must not
+      include a port; the port is given in registry_port`
+    - `registries[<name>]: registry_host '<host>' must be given without
+      brackets`
+    - `registries[<name>]: registry_host '<host>' is not allowed; a global
+      unicast or unique-local IPv6 address is required`
+    - `registries[<name>]: registry_host '<host>' is not a valid host name or
+      IP address`
+    - `registries[<name>]: 'registry_hostname' and 'registry_host' are both set
+      with different values. Remove 'registry_hostname' (deprecated) and keep
+      'registry_host'.`
+    - A warning: `registries[<name>]: 'registry_hostname' is deprecated; rename
+      it to 'registry_host'. 'registry_hostname' will be removed in a future
+      release.`
 
 ??? note "Resolution"
 
-    1. Enter only a host name or IPv4 address in `registry_host`. Enter the
-       port in `registry_port`.
-    2. Remove `registry_hostname` when `registry_host` is set. If the two
-       fields hold different values, keep the value that is correct.
-    3. To clear the deprecation warning, rename `registry_hostname` to
-       `registry_host`.
+    | Message | Resolution |
+    |---|---|
+    | Must not include a port | Remove the port from `registry_host` and set `registry_port`. |
+    | Must be given without brackets | Enter the IPv6 address without brackets, for example `fd00::200`. |
+    | Is not allowed; a global unicast or unique-local IPv6 address is required | Use a global unicast (`2000::/3`) or unique-local (`fc00::/7`) IPv6 address. Link-local, loopback, multicast, and other IPv6 classes are not accepted. |
+    | Is not a valid host name or IP address | Correct the value. |
+    | Both names are set with different values | Remove `registry_hostname` and keep `registry_host`. |
+    | Deprecation warning | Rename `registry_hostname` to `registry_host`. The warning appears only when validation passes. |
+
+    For the accepted forms, see
+    [Registry settings](../../HowTo/utils/registry_automation.md#registry-settings).
+
+## S3 host_base validation fails
+
+???+ note "Symptom"
+
+    The `oci_image_ingest` precheck stops before it makes any change and
+    reports one of the following (`<path>` is the path of the `.s3cfg` file and
+    `<value>` is the `host_base` value):
+
+    - `Precheck failed: <path> key 'host_base' is empty or missing.`
+    - `Precheck failed: <path> key 'host_base' '<value>' is an unbracketed IPv6
+      address; an IPv6 host_base must be bracketed, for example
+      '[fd00::200]:9021'.`
+    - `Precheck failed: <path> key 'host_base' '<value>' is malformed.`
+
+??? note "Resolution"
+
+    | Message | Resolution |
+    |---|---|
+    | `host_base` is empty or missing | Run Image Build Manager with `--tags prepare` to create the file, or set `host_base`. |
+    | Unbracketed IPv6 address | Add the brackets, for example `[fd00::200]:9021`. |
+    | Malformed | Correct the value. An IPv6 address must be global unicast or unique-local. |
+
+    For the accepted forms, see
+    [S3 endpoint and boot endpoint](../../HowTo/utils/registry_automation.md#s3-endpoint-and-boot-endpoint).
+
+## Orchestrator rejects PXE boot after OCI ingest with an IPv6 S3 host
+
+???+ note "Symptom"
+
+    `s3_configurations.boot_endpoint_url` in `build_status.yml` is empty, and
+    the run output shows a `boot_endpoint_url reason` line. The Orchestrator
+    rejects PXE boot for the endpoint.
+
+??? note "Resolution"
+
+    Run Image Build Manager so that its `build_status.yml` carries an
+    IPv4-reachable `boot_endpoint_url`, and then rerun `oci_image_ingest`. For
+    details, see
+    [S3 endpoint and boot endpoint](../../HowTo/utils/registry_automation.md#s3-endpoint-and-boot-endpoint).
 
 ## Related documentation
 

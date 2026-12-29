@@ -48,7 +48,8 @@ During ISO creation, `custom_iso_path` must meet these requirements:
 ### Deprecated parameter names
 
 The workflow still accepts the previous names of the two address parameters.
-The installed-OS network settings stay IPv4.
+The previous names are deprecated and will be removed in a future release. The
+installed-OS network settings stay IPv4.
 
 | Deprecated name | Replacement | Behavior |
 |---|---|---|
