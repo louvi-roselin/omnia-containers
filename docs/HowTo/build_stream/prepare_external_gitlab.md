@@ -275,7 +275,7 @@ Perform these steps on the OIM, as root.
    `<OIM_IP>`, and the namespace with your values. The namespace must equal
    `GROUP_NAME`.
 
-    ```yaml title="File: /opt/omnia/build_stream/input/project_default/build_stream_config.yml"
+    ```yaml title="File: $OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml"
     enable_build_stream: true
     build_stream_host_ip: "<OIM_IP>"
     build_stream_port: 8010

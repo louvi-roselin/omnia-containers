@@ -68,13 +68,14 @@ files, see [Prepare an External GitLab and Runner](prepare_external_gitlab.md).
 2. Edit the staged BuildStreaM configuration:
 
     ```bash title="Run on: OIM host"
-    vi /opt/omnia/build_stream/input/project_default/build_stream_config.yml
+    source /etc/profile.d/omnia-env.sh
+    vi "$OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml"
     ```
 
     Set the following parameters. Leave `gitlab_host` empty. When you set it in
     `external` mode, BuildStreaM ignores it and logs a warning.
 
-    ```yaml title="File: /opt/omnia/build_stream/input/project_default/build_stream_config.yml"
+    ```yaml title="File: $OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml"
     enable_build_stream: true
     build_stream_host_ip: "<OIM_IP>"
     build_stream_port: 8010
@@ -189,7 +190,8 @@ personal access token expires in less than 30 days.
 1. On the OIM, check the status file:
 
     ```bash title="Run on: OIM host"
-    cat /opt/omnia/build_stream/output/project_default/build_stream_status.yml
+    source /etc/profile.d/omnia-env.sh
+    cat "$OMNIA_DATA_PATH/build_stream/output/$OMNIA_PROJECT_NAME/build_stream_status.yml"
     ```
 
     The file contains `gitlab_mode: "external"`, and `gitlab_url` has the value
@@ -218,7 +220,7 @@ BuildStreaM records the ID of every resource that it creates in the setup
 journal. The journal is on the OIM at the following path, with mode `0600`:
 
 ```text
-/opt/omnia/build_stream/output/project_default/external_gitlab_journal.json
+$OMNIA_DATA_PATH/build_stream/output/$OMNIA_PROJECT_NAME/external_gitlab_journal.json
 ```
 
 The journal never contains secret values. Do not edit or delete it. The cleanup

@@ -58,7 +58,7 @@ deploy-only pipelines remain independently available.
     $OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml
     ```
 
-    The default project is `project_default`.
+    The default project is `project_default` when `OMNIA_PROJECT_NAME` is not set.
 
 2. Configure the `cadence` mapping. The staged file sets `enabled: true`, so
    cadence is enabled on a fresh installation. Set `enabled` to `false` to

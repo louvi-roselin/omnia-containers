@@ -9,10 +9,11 @@ files.
 ## Location
 
 ```text
-$OMNIA_DATA_PATH/build_stream/input/project_default/build_stream_config.yml
+$OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml
 ```
 
-The current entry playbook fixes the project directory to `project_default`.
+The project directory follows `OMNIA_PROJECT_NAME`. When the variable is not set,
+the project is `project_default`.
 
 ## Configuration parameters
 
@@ -172,7 +173,7 @@ rules still apply. After you change the section, restart
 The following example uses a GitLab that Omnia deploys. It sets
 `cadence.enabled` to `false`; the staged file sets it to `true`.
 
-```yaml title="File: /opt/omnia/build_stream/input/project_default/build_stream_config.yml"
+```yaml title="File: $OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml"
 enable_build_stream: true
 build_stream_host_ip: "172.16.107.254"
 build_stream_port: 8010
@@ -209,7 +210,7 @@ redaction:
 The following example uses a GitLab that you manage. It sets only the
 parameters that `external` mode needs, and it adds one redaction entry.
 
-```yaml title="File: /opt/omnia/build_stream/input/project_default/build_stream_config.yml"
+```yaml title="File: $OMNIA_DATA_PATH/build_stream/input/$OMNIA_PROJECT_NAME/build_stream_config.yml"
 enable_build_stream: true
 build_stream_host_ip: "172.16.107.254"
 build_stream_port: 8010

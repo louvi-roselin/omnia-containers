@@ -57,7 +57,7 @@ legacy schema-version behavior.
 The `prepare` flow writes:
 
 ```text
-$OMNIA_DATA_PATH/build_stream/output/project_default/build_stream_status.yml
+$OMNIA_DATA_PATH/build_stream/output/$OMNIA_PROJECT_NAME/build_stream_status.yml
 ```
 
 | Field | Purpose |
@@ -84,7 +84,7 @@ Pipeline and job results are exposed through GitLab and BSM job state.
 | `playbook-watcher.service` | Executes queued module playbooks. |
 | GitLab project | Contains the catalog, module inputs, and parent/child CI pipeline files. In `external` mode, Omnia creates it in the group that `gitlab_project_namespace` names. |
 | GitLab runner | Executes the managed build, deploy, and cleanup pipelines. In `hosted` mode, Omnia deploys it. In `external` mode, you provide it. |
-| `external_gitlab_journal.json` | `external` mode only. Records the ID of every GitLab resource that Omnia created or adopted, with mode `0600`, in `$OMNIA_DATA_PATH/build_stream/output/project_default/`. It contains no secret values, and the external GitLab cleanup depends on it. |
+| `external_gitlab_journal.json` | `external` mode only. Records the ID of every GitLab resource that Omnia created or adopted, with mode `0600`, in `$OMNIA_DATA_PATH/build_stream/output/$OMNIA_PROJECT_NAME/`. It contains no secret values, and the external GitLab cleanup depends on it. |
 | `.gitlab_trigger_token` | `external` mode only. Holds the pipeline trigger token, with mode `0600`, in the same output directory. |
 | `miscellaneous/failed_nodes.json` | Deploy-pipeline retry state when node PXE boot or registration fails. |
 | `cadence_catalog_rhel.json` | Designated catalog for periodic reconciliation and the unified pipeline. |
