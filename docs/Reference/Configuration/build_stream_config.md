@@ -41,6 +41,10 @@ the project is `project_default`.
 | `cadence.interval_days` | integer | Optional; minimum `1` (1 day) | `7` (7 days) |
 | `cadence.sync_timeout_seconds` | integer | Optional; minimum `60` | `3600` |
 | `cadence.sync_poll_interval_seconds` | integer | Optional; `1` through `300` | `10` |
+| `retention.auto_cleanup_enabled` | boolean | Optional | `true`; enabled by default |
+| `retention.retention_age_days` | integer | Optional; minimum `1` | `90` |
+| `retention.min_keep_count` | integer | Optional; minimum `0` | `5` |
+| `retention.evaluation_interval_hours` | integer | Optional; minimum `1` | `24` |
 | `log_tail_lines_default` | integer | Optional; `1` through `log_tail_lines_max` | `50` |
 | `log_tail_lines_max` | integer | Optional; `1` through `10000` | `10000` |
 | `max_log_response_bytes` | integer | Optional; `1024` through `52428800` (50 MiB) | `10485760` (10 MiB) |
@@ -122,6 +126,24 @@ modes.
     In `hosted` mode, the project creation task reads `gitlab_project_ci_timeout`
     without a fallback value, so keep the key in `build_stream_config.yml`. In
     `external` mode, BuildStreaM uses `9000` when the key is missing.
+
+### Automatic image cleanup (retention) settings
+
+The `retention` group controls the automatic cleanup of image groups. Automatic
+cleanup is enabled by default (`auto_cleanup_enabled: true`).
+
+| Parameter | Description |
+|---|---|
+| `auto_cleanup_enabled` | Enables or disables automatic image cleanup. When `false`, the scheduler skips the whole cleanup cycle. |
+| `retention_age_days` | Age in days after which a never-deployed image group is cleaned up. |
+| `min_keep_count` | Minimum number of image groups that BuildStreaM always keeps for each functional group. |
+| `evaluation_interval_hours` | Interval in hours between automatic cleanup cycles. The first cycle runs 5 minutes after the BuildStreaM API container starts. |
+
+BuildStreaM re-reads the `retention` settings every minute, so a change applies
+without a restart. When a value is invalid, BuildStreaM logs a warning and keeps
+the last valid settings. For the cleanup criteria, how to disable automatic
+cleanup, and verification, see
+[Clean Up BuildStreaM Image Groups](../../HowTo/build_stream/cleanup_operations.md).
 
 ### Pipeline log observability settings
 
@@ -211,6 +233,12 @@ cadence:
   interval_days: 7
   sync_timeout_seconds: 3600
   sync_poll_interval_seconds: 10
+
+retention:
+  auto_cleanup_enabled: true
+  retention_age_days: 90
+  min_keep_count: 5
+  evaluation_interval_hours: 24
 
 log_tail_lines_default: 50
 log_tail_lines_max: 10000

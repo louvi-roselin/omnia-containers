@@ -55,7 +55,7 @@ Automated cleanup is configured in the `retention` group of
 |-----------|------|---------|-------------|
 | `auto_cleanup_enabled` | boolean | true | Enable or disable automatic cleanup. Automatic cleanup is enabled by default. Set the value to `false` to disable it. |
 | `retention_age_days` | integer | 90 | Minimum age in days before an image is eligible for cleanup (must be ≥ 1) |
-| `min_keep_count` | integer | 5 | Minimum number of image groups to retain per catalog identifier (must be ≥ 0) |
+| `min_keep_count` | integer | 5 | Minimum number of image groups to retain per functional group (must be ≥ 0) |
 | `evaluation_interval_hours` | integer | 24 | Interval in hours between cleanup evaluation cycles (must be ≥ 1) |
 
 #### Example Configuration
