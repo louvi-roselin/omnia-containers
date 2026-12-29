@@ -438,8 +438,7 @@ For the complete procedure, see
 ### 8. Optionally enable automated cadence
 
 Cadence is disabled by default. Enable it only after the independent build and
-deploy inputs are complete and a writable local clone of the managed GitLab
-project is available on the OIM.
+deploy inputs are complete.
 
 Configure the `cadence` mapping in `build_stream_config.yml`, validate the
 file, and restart `playbook-watcher.service`. When a reconciliation finds RPM

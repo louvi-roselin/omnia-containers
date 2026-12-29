@@ -87,8 +87,7 @@ If `OMNIA_DATA_PATH` is changed, replace `/opt/omnia` with that value. Use `OMNI
 | `gitlab_puma_workers` | `2` | GitLab Puma worker count. |
 | `gitlab_sidekiq_concurrency` | `10` | GitLab Sidekiq concurrency. |
 | `cadence.enabled` | `false` | Enables the optional periodic RPM reconciliation and unified pipeline. |
-| `cadence.interval_seconds` | `86400`; minimum `3600` | Delay between cadence reconciliation cycles. |
-| `cadence.gitlab_repo_path` | Required when cadence is enabled | Writable local clone of the managed GitLab project on the OIM. |
+| `cadence.interval_days` | `7`; minimum `1` | Delay in days between cadence reconciliation cycles. |
 
 BuildStreaM creates and manages the following encrypted credential inputs during the credential phase:
 
@@ -294,7 +293,8 @@ Configure the repo-manager and image-build-manager inputs before starting an ima
 - **The GitLab API is unreachable:** In `hosted` mode, verify the configured host and HTTPS port, firewall access, and the generated TLS files under `/root/gitlab-certs` on the GitLab host. In `external` mode, see [Configure an External GitLab for BuildStreaM](configure_external_gitlab.md#troubleshooting).
 - **In `hosted` mode, runner image deployment fails:** Verify outbound access to Docker Hub and the GitLab registry, available disk space, and any applicable registry pull limits. The source retries each image pull five times.
 - **The runner is not online:** In `hosted` mode, check `gitlab-runner.service`, the Podman socket, and the runner configuration under `/srv/gitlab-runner/config`. Changes to the GitLab port or project identity can invalidate the existing runner registration.
-- **Cadence does not start:** Confirm that the `cadence` mapping is valid,
-  `gitlab_repo_path` identifies a writable local Git clone, and the watcher was
-  restarted after enabling cadence.
+- **Cadence does not start:** Confirm that `cadence.enabled` is `true`, that the
+  `cadence` mapping contains only `enabled`, `interval_days`,
+  `sync_timeout_seconds`, and `sync_poll_interval_seconds`, and that the watcher
+  was restarted after enabling cadence.
 - **A GitLab port or project-name reconfiguration is required:** The source requires cleanup before redeployment. The supported `cleanup` tag removes the complete BuildStreaM deployment, including the GitLab cleanup that matches `gitlab_mode`, BSM, PostgreSQL, credentials, and runtime data; back up required data before using it. In `external` mode, the cleanup deletes a project that Omnia created. See [Clean up the external GitLab integration](configure_external_gitlab.md#clean-up-the-external-gitlab-integration).

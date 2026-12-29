@@ -36,9 +36,7 @@ The current entry playbook fixes the project directory to `project_default`.
 | `gitlab_puma_workers` | integer | Optional | `2` |
 | `gitlab_sidekiq_concurrency` | integer | Optional | `10` |
 | `cadence.enabled` | boolean | Optional | `false` |
-| `cadence.interval_seconds` | integer | Optional; minimum `86400` (1 day) | `604800` (7 days) |
-| `cadence.gitlab_repo_path` | string | Required and nonempty when cadence is enabled | Empty |
-| `cadence.playbook_name` | string | Optional; retain the allow-listed `repo_sync.yml` value | `repo_sync.yml` |
+| `cadence.interval_days` | integer | Optional; minimum `1` (1 day) | `7` (7 days) |
 | `cadence.sync_timeout_seconds` | integer | Optional; minimum `60` | `3600` |
 | `cadence.sync_poll_interval_seconds` | integer | Optional; `1` through `300` | `10` |
 | `log_tail_lines_default` | integer | Optional; `1` through `log_tail_lines_max` | `50` |
@@ -61,9 +59,18 @@ The identifier combines the catalog identifier and version in the format
 `<catalog.identifier>-v<catalog.version>`.
 
 The cadence settings control the periodic watcher operation. They do not
-belong in either catalog JSON file. `gitlab_repo_path` must identify a writable
-local clone of the managed GitLab project on the OIM. The watcher reads this
-configuration when `playbook-watcher.service` starts.
+belong in either catalog JSON file. The watcher reloads these settings at the
+start of each cycle. The cadence catalog file name (`cadence_catalog_rhel.json`)
+and the reconciliation playbook (`repo_sync.yml`) are fixed and cannot be
+configured.
+
+!!! note
+
+    The `cadence` mapping accepts only `enabled`, `interval_days`,
+    `sync_timeout_seconds`, and `sync_poll_interval_seconds`. If an existing
+    `build_stream_config.yml` contains `interval_seconds`, `gitlab_repo_path`, or
+    `playbook_name`, remove these keys and use `interval_days` to set the
+    polling interval. Validation rejects the removed keys.
 
 ### GitLab mode settings
 
@@ -168,9 +175,7 @@ gitlab_sidekiq_concurrency: 10
 
 cadence:
   enabled: false
-  interval_seconds: 604800
-  gitlab_repo_path: ""
-  playbook_name: "repo_sync.yml"
+  interval_days: 7
   sync_timeout_seconds: 3600
   sync_poll_interval_seconds: 10
 
