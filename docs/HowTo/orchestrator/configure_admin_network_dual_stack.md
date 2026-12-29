@@ -25,6 +25,8 @@ Orchestrator supports two values:
 
 ## Prerequisites
 
+<!-- Review: neighbor-table sizing and switch prerequisites pending engineering confirmation (D8). -->
+
 - Set up the OIM as a dual-stack host. Set `SYSTEM_ADMIN_NIC_IPV6` in
   `omnia.env` and assign the address to the admin network interface before you
   run setup. For more information, see
@@ -47,11 +49,11 @@ Orchestrator supports two values:
       by an IPv6 address, are not reachable.
 - Size the OIM neighbor tables for the node count. On one admin segment, the
   OIM holds an IPv4 ARP entry and IPv6 neighbor entries (global, unique-local,
-  and link-local) for each node. At 2,000 nodes, set the
-  `net.ipv4.neigh.default.gc_thresh1`, `gc_thresh2`, and `gc_thresh3` values and
-  the matching `net.ipv6.neigh.default` values above the expected entry count,
-  or split the admin network into smaller subnets. Orchestrator does not set
-  these values.
+  and link-local) for each node. For a large cluster, set the
+  `net.ipv4.neigh.default.gc_thresh1`, `gc_thresh2`, and `gc_thresh3` settings
+  and the matching `net.ipv6.neigh.default` settings above the expected entry
+  count, or split the admin network into smaller subnets. Orchestrator does not
+  set these settings.
 - Prepare the standard Orchestrator inputs described in
   [Provision Nodes](provision_nodes.md).
 
@@ -150,7 +152,9 @@ For the complete field list, see the
     FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IPV4,BMC_MAC,BMC_IPV4,IB_NIC_NAME,IB_IPV4,IB_IPV6,ADMIN_IPV6,BMC_IPV6
     ```
 
-3. Enter a unique `ADMIN_IPV6` value in every node row:
+3. Enter a unique `ADMIN_IPV6` value in every node row. `ADMIN_IPV6` is
+   compulsory only when `admin_addr_mode` is `dual-stack` in `network_spec.yml`.
+   Validation fails when a node row has no value in that mode:
 
     ```csv title="File: pxe_mapping_file.csv"
     FUNCTIONAL_GROUP_NAME,GROUP_NAME,SERVICE_TAG,PARENT_SERVICE_TAG,HOSTNAME,ADMIN_MAC,ADMIN_IPV4,BMC_MAC,BMC_IPV4,IB_NIC_NAME,IB_IPV4,IB_IPV6,ADMIN_IPV6,BMC_IPV6
@@ -165,7 +169,8 @@ For the complete field list, see the
       from `ipv6_router`.
     - It is empty in `ipv4-only` mode.
 
-4. Optional: enter the iDRAC IPv6 address in `BMC_IPV6`. For more information, see
+4. Optional: enter the iDRAC IPv6 address in `BMC_IPV6`. Slurm hardware
+   discovery reaches the iDRAC over `BMC_IPV6`. For more information, see
    [PXE mapping file](../../Reference/SampleFiles/pxe_mapping_file.md).
 
 !!! note
@@ -240,14 +245,25 @@ different values, validation fails and names both fields.
 
 1. On the OIM, confirm that the `validate` and `precheck` phases complete without
    errors.
-2. On the OIM, confirm that DNS returns an IPv6 address for a node. Use the
+2. Review the dual-stack report. The report lists each node with one of these
+   results:
+
+    | Result | Meaning |
+    |---|---|
+    | Applied | The node holds the declared IPv6 address. |
+    | Not yet applied | The node has not yet received the declared IPv6 address. |
+    | Failed | The node did not receive the address. The report gives the reason. |
+
+    Correct the cause of each failed node, and then provision the node again.
+
+3. On the OIM, confirm that DNS returns an IPv6 address for a node. Use the
    node hostname and the cluster domain:
 
     ```bash title="Run on: OIM"
     getent ahostsv6 <node-hostname>.<cluster-domain>
     ```
 
-3. On a node, confirm that the admin interface holds the declared IPv6 address
+4. On a node, confirm that the admin interface holds the declared IPv6 address
    and the IPv4 address:
 
     ```bash title="Run on: Provisioned node"
@@ -255,7 +271,7 @@ different values, validation fails and names both fields.
     ip -4 addr show dev <admin-interface>
     ```
 
-4. On a node, confirm the NetworkManager method and the IPv6 default route:
+5. On a node, confirm the NetworkManager method and the IPv6 default route:
 
     ```bash title="Run on: Provisioned node"
     nmcli -g ipv6.method,ipv6.addresses,ipv6.gateway connection show "<connection-name>"
@@ -265,7 +281,7 @@ different values, validation fails and names both fields.
     The method is `manual` for a node with an address. The default route is
     present only when you set `ipv6_router`.
 
-5. On a node, check the cloud-init output for the result of the assignment:
+6. On a node, check the cloud-init output for the result of the assignment:
 
     ```bash title="Run on: Provisioned node"
     grep -E "configure-admin-ipv6|Assigned|Setting link-local" /var/log/cloud-init-output.log
@@ -276,9 +292,6 @@ different values, validation fails and names both fields.
 
 ## Limits of this release
 
-- The OpenCHAMI HAProxy front end for the SMD, boot service, metadata
-  service, and tokensmith services stays IPv4-only. It has no IPv6 listener.
-  Nodes keep using the IPv4 address of the front end.
 - OpenLDAP remains reachable over IPv6 after you remove the IPv6 value until you
   remove the Podman IPv6 subnet. Orchestrator does not remove the subnet
   automatically. For the subnet, see

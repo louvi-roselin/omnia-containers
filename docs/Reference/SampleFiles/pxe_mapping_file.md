@@ -46,7 +46,7 @@ new name fails validation. To migrate an existing file, see
 | `IB_IPV4` | No | InfiniBand IPv4 address for this node's IB interface. |
 | `IB_IPV6` | No | InfiniBand IPv6 address for this node's IB interface. |
 | `ADMIN_IPV6` | Required when `admin_addr_mode` is `dual-stack`; empty otherwise | Unique admin IPv6 address of the node. It must be a global unicast or unique-local address inside the `ipv6_subnet` of `network_spec.yml`, and it must differ from `primary_oim_admin_ipv6` and from `ipv6_router`. Orchestrator applies the address to the node after boot. |
-| `BMC_IPV6` | No | BMC/iDRAC IPv6 address. It must be a global unicast or unique-local address, unique in the file, and different from `primary_oim_admin_ipv6` and `ipv6_router`. When the value is present, the PXE boot utility reaches the iDRAC over IPv6. A row that has `BMC_IPV6` but no `BMC_IPV4` is left out of `bmc_group_data.csv`, and Orchestrator reports a warning. |
+| `BMC_IPV6` | No | BMC/iDRAC IPv6 address. It must be a global unicast or unique-local address, unique in the file, and different from `primary_oim_admin_ipv6` and `ipv6_router`. When the value is present, the PXE boot utility and Slurm hardware discovery reach the iDRAC over IPv6. A row that has `BMC_IPV6` but no `BMC_IPV4` is left out of `bmc_group_data.csv`, and Orchestrator reports a warning. |
 | `XNAME` | No | Optional trailing column. Location-based node identifier. Format: `x<cabinet>c<chassis 0-7>s<slot>b<bmc>n0`. When present, Orchestrator prefers it for node identity resolution. Empty cells are filled sequentially by Orchestrator. |
 
 Kubernetes entries must include the RHEL minor version selected by the

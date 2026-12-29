@@ -78,13 +78,19 @@ A deprecated field name is not an error. Validation passes and reports
 | `orchestrator_config: BMC_IPV6 '<value>' at mapping row <row> is not a global unicast or unique-local IPv6 address.` | The iDRAC address class is not accepted. Use `2000::/3` or `fc00::/7`. |
 | `orchestrator_config: BMC_IPV6 '<value>' at mapping row <row> equals <other>; the iDRAC needs its own address.` | The iDRAC address equals the OIM or router address. Assign a different address. |
 | `orchestrator_config: Duplicate <field>(s) in mapping file: <values>` | An IPv6 address appears twice, including across `ADMIN_IPV6`, `BMC_IPV6`, and `IB_IPV6`. Make each address unique. |
+| `orchestrator_config: Mapping file '<path>' has <count> column(s) and does not match any accepted header format; missing columns: <columns>. Accepted formats: <header without InfiniBand> (without InfiniBand) or <header with InfiniBand> (with InfiniBand).` | The header does not match an accepted format. Use the canonical header from the [PXE mapping file](../../Reference/SampleFiles/pxe_mapping_file.md) reference. The message lists the legacy `ADMIN_IP` and `BMC_IP` names in the first format. |
 | `pxe_mapping_file.csv has both <old> and <new>. Use only the new column name (<new>); the old name is deprecated.` | The header contains a deprecated column and its new name. Remove the deprecated column. |
 
 A deprecated column name is not an error. Validation passes and reports
 `pxe_mapping_file.csv uses deprecated column names: <old> (use <new>). The old names are accepted for this release only.`
 
-A row that has `BMC_IPV6` and no `BMC_IPV4` produces a warning that the row is
-left out of `bmc_group_data.csv`. The row remains in the mapping.
+A row that has `BMC_IPV6` and no `BMC_IPV4` produces the following warning. The
+row remains in the mapping.
+
+`pxe_mapping_file.csv row <row> (<hostname>) has BMC_IPV6 but no BMC_IPV4: only the PXE boot utility and the Slurm hardware discovery target this iDRAC; it is left out of bmc_group_data.csv.`
+
+`BMC_IPV4` and `BMC_IPV6` are both optional. Validation does not require a row to
+have either one.
 
 ## Provisioning or PXE failure
 

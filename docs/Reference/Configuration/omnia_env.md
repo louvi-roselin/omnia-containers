@@ -65,7 +65,7 @@ own encrypted credential files.
 
 ## Dual-stack (IPv6) settings
 
-Set `SYSTEM_ADMIN_NIC_IPV6` to run the OIM as a dual-stack host. Without it, the OIM runs IPv4 only. Omnia does not assign the address. Assign it to the admin network interface before you run setup.
+Set `SYSTEM_ADMIN_NIC_IPV6` to run the OIM as a dual-stack host. Without it, the OIM runs IPv4 only. Assign the OIM address to the admin network interface before you run setup, and set `SYSTEM_ADMIN_NIC_IPV6` to the same address.
 
 ```bash title="File: /etc/omnia/omnia.env"
 SYSTEM_ADMIN_NIC_IPV4=172.16.107.254
