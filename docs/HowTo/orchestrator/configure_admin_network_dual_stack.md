@@ -25,14 +25,18 @@ Orchestrator supports two values:
 
 ## Prerequisites
 
-<!-- Review: neighbor-table sizing and switch prerequisites pending engineering confirmation (D8). -->
-
 - Set up the OIM as a dual-stack host. Set `SYSTEM_ADMIN_NIC_IPV6` in
   `omnia.env` and assign the address to the admin network interface before you
   run setup. For more information, see
   [Dual-stack (IPv6) settings](../../Reference/Configuration/omnia_env.md#dual-stack-ipv6-settings).
 - Use the same IPv6 address for `primary_oim_admin_ipv6` in `network_spec.yml`
   that you use for `SYSTEM_ADMIN_NIC_IPV6`.
+- Enable IPv6 forwarding on the OIM (`net.ipv6.conf.all.forwarding` set to
+  `1`). The `validate` phase fails when forwarding is off, because IPv6
+  connections from the nodes to the OIM container services (Pulp, OpenLDAP,
+  registry, and MinIO) are dropped and the nodes silently use IPv4. For the
+  fix, see
+  [Orchestrator issues](../../Troubleshooting/orchestrator/orchestrator.md#dual-stack-admin-network-validation-errors).
 - Configure the admin network switch and VLAN:
     - Enable RA guard on node-facing ports to block rogue Router
       Advertisements.
@@ -80,6 +84,25 @@ The cloud-init group configures each node as follows:
 
 The node keeps its IPv4 address. The cloud-init group changes only the IPv6
 settings of the NetworkManager connection.
+
+### Service names on the nodes
+
+Nodes refer to OIM services by the OIM name instead of the admin IPv4 address.
+The OIM name is `SYSTEM_OIM_HOSTNAME`, or else
+`<SYSTEM_HOSTNAME>.<SYSTEM_DOMAIN_NAME>`. In `dual-stack` mode, the nodes also:
+
+- List the OIM IPv6 resolver.
+- Synchronize chrony from `server <oim-name> iburst`. The OIM chrony allows the
+  admin IPv6 prefix, and Orchestrator checks the reachability of each
+  `ntp_servers` address for its address family.
+- Use the OIM name in SSSD and `ldap.conf` with `lookup_family_order = ipv6_first`.
+
+When `dns_enabled` is true, provisioning stops if the OIM name is not the name
+that CoreDNS serves. For the error and the fix, see
+[Orchestrator issues](../../Troubleshooting/orchestrator/orchestrator.md#dual-stack-admin-network-validation-errors).
+
+In SSL connection mode, `/etc/openldap/ldap.conf` contains
+`URI ldaps://<oim-name-or-ip>:636` in every address mode.
 
 ## Procedure
 
@@ -245,25 +268,14 @@ different values, validation fails and names both fields.
 
 1. On the OIM, confirm that the `validate` and `precheck` phases complete without
    errors.
-2. Review the dual-stack report. The report lists each node with one of these
-   results:
-
-    | Result | Meaning |
-    |---|---|
-    | Applied | The node holds the declared IPv6 address. |
-    | Not yet applied | The node has not yet received the declared IPv6 address. |
-    | Failed | The node did not receive the address. The report gives the reason. |
-
-    Correct the cause of each failed node, and then provision the node again.
-
-3. On the OIM, confirm that DNS returns an IPv6 address for a node. Use the
+2. On the OIM, confirm that DNS returns an IPv6 address for a node. Use the
    node hostname and the cluster domain:
 
     ```bash title="Run on: OIM"
     getent ahostsv6 <node-hostname>.<cluster-domain>
     ```
 
-4. On a node, confirm that the admin interface holds the declared IPv6 address
+3. On a node, confirm that the admin interface holds the declared IPv6 address
    and the IPv4 address:
 
     ```bash title="Run on: Provisioned node"
@@ -271,7 +283,7 @@ different values, validation fails and names both fields.
     ip -4 addr show dev <admin-interface>
     ```
 
-5. On a node, confirm the NetworkManager method and the IPv6 default route:
+4. On a node, confirm the NetworkManager method and the IPv6 default route:
 
     ```bash title="Run on: Provisioned node"
     nmcli -g ipv6.method,ipv6.addresses,ipv6.gateway connection show "<connection-name>"
@@ -281,7 +293,7 @@ different values, validation fails and names both fields.
     The method is `manual` for a node with an address. The default route is
     present only when you set `ipv6_router`.
 
-6. On a node, check the cloud-init output for the result of the assignment:
+5. On a node, check the cloud-init output for the result of the assignment:
 
     ```bash title="Run on: Provisioned node"
     grep -E "configure-admin-ipv6|Assigned|Setting link-local" /var/log/cloud-init-output.log
@@ -289,6 +301,26 @@ different values, validation fails and names both fields.
 
     A successful assignment logs `SUCCESS: Assigned <address>/<prefix> to <interface>`.
     A node without a registered IPv6 address logs `Setting link-local only`.
+
+## Upgrade: OpenLDAP certificate
+
+In `dual-stack` mode, the OpenLDAP server certificate carries the OIM name, the
+OIM IPv4 address, and the OIM IPv6 address. Orchestrator never regenerates an
+installed certificate. When an existing `ldapserver.crt` lacks one of these
+identities, the deployment stops before any change. The message lists the
+missing identities and the current SHA-256 fingerprint.
+
+To continue:
+
+1. Remove `ldapserver.crt` and `ldapserver.key` from
+   `<OMNIA_DATA_PATH>/auth/tls_certs`, or move them aside.
+2. Rerun Orchestrator. The rerun generates the full certificate, restarts
+   `omnia_auth` when it is running, and prints the new fingerprint.
+3. Refresh every holder of the old certificate. The run updates the OIM trust
+   store. Rebuild or reprovision the node images and nodes that carry
+   `/etc/openldap/certs/ldapserver.crt`, and update external LDAP clients.
+
+IPv4-only deployments are not stopped.
 
 ## Limits of this release
 

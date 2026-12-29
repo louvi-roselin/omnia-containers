@@ -7,6 +7,13 @@
 [![Forks](https://img.shields.io/github/forks/dell/omnia)](https://github.com/dell/omnia/network/members)
 [![License](https://img.shields.io/github/license/dell/omnia)](https://github.com/dell/omnia/blob/main/LICENSE)
 
+!!! warning "Deprecated"
+
+    Omnia Containers is deprecated. This documentation set remains available for
+    reference only. For the current Orchestrator documentation, see the `docs`
+    folder of each domain in the Omnia source repository, for example
+    `src/orchestrator/docs/`.
+
 Omnia is an open-source deployment toolkit for building and managing HPC and
 AI infrastructure on Linux-based Dell PowerEdge servers. From an Omnia
 Infrastructure Manager (OIM), administrators can synchronize software content,

@@ -64,6 +64,57 @@ in `$project_input`, and then rerun the `validate` phase.
 A deprecated field name is not an error. Validation passes and reports
 `network_spec: <label>.<old> is deprecated; use <label>.<new>. The old name is accepted for this release only.`
 
+### IPv6 forwarding is not enabled on the OIM
+
+`The admin network is dual-stack but IPv6 forwarding is not enabled on the OIM (net.ipv6.conf.all.forwarding is not 1).`
+
+IPv6 connections from the nodes to the OIM container services (Pulp, OpenLDAP,
+registry, and MinIO) are dropped while IPv4 keeps working, so the nodes silently
+use IPv4. Netavark enables forwarding when it creates a Podman bridge, not when
+an IPv6 subnet is added to an existing bridge. To fix the issue, use one of
+these options, and then rerun the `validate` phase:
+
+- Stop the containers on the default Podman network and start them again, so
+  that netavark recreates the bridge. Confirm the value afterward.
+- Set the value and persist it in a file under `/etc/sysctl.d/`:
+
+    ```bash title="Run on: OIM"
+    sysctl -w net.ipv6.conf.all.forwarding=1
+    ```
+
+Forwarding stops the kernel from accepting Router Advertisements on interfaces
+that have `accept_ra=1`. If the OIM learns its IPv6 default route from a Router
+Advertisement, set `accept_ra=2` on that interface first.
+
+### The OIM name differs from the name CoreDNS serves
+
+`The OIM canonical name <name> (SYSTEM_OIM_HOSTNAME, else SYSTEM_HOSTNAME.SYSTEM_DOMAIN_NAME) differs from the name CoreDNS serves for the OIM, <cluster_name>.<cluster_domain>. Nodes would be configured with a name they cannot resolve.`
+
+Provisioning stops when `dns_enabled` is true and the name that nodes use for the
+OIM is not the name that CoreDNS serves. To fix the issue, make
+`SYSTEM_OIM_HOSTNAME` equal to `<SYSTEM_HOSTNAME>.<SYSTEM_DOMAIN_NAME>` in
+`omnia.env`. Omnia derives this value, so normally do not set it. Then rerun
+Orchestrator.
+
+### The OpenLDAP certificate lacks a required identity
+
+`The existing OpenLDAP TLS certificate <path>/ldapserver.crt does not carry every required identity. Missing: <identities>.`
+
+The error also shows the current SHA-256 fingerprint. A dual-stack OpenLDAP
+certificate carries the OIM name, the OIM IPv4 address, and the OIM IPv6 address.
+Orchestrator does not regenerate an installed certificate, so the run stops
+before it makes any change. To fix the issue:
+
+1. Remove `ldapserver.crt` and `ldapserver.key` from
+   `<OMNIA_DATA_PATH>/auth/tls_certs`. Keep a copy if you need one.
+2. Rerun Orchestrator. The rerun generates a certificate with the full set of
+   identities and prints the new fingerprint.
+3. Refresh every holder of the previous certificate: node images, provisioned
+   nodes that carry `/etc/openldap/certs/ldapserver.crt`, and external LDAP
+   clients. The run updates the OIM trust store.
+
+IPv4-only deployments are not stopped, because only the IPv4 address is required.
+
 ### Errors in pxe_mapping_file.csv
 
 | Error text | Cause and fix |
