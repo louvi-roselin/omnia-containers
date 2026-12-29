@@ -437,8 +437,10 @@ For the complete procedure, see
 
 ### 8. Optionally enable automated cadence
 
-Cadence is disabled by default. Enable it only after the independent build and
-deploy inputs are complete.
+The staged `build_stream_config.yml` sets `cadence.enabled: true`, so cadence is
+enabled on a fresh installation. If the independent build and deploy inputs are
+not complete, set `cadence.enabled` to `false` before deployment and enable it
+only after they are complete.
 
 Configure the `cadence` mapping in `build_stream_config.yml`, validate the
 file, and restart `playbook-watcher.service`. When a reconciliation finds RPM

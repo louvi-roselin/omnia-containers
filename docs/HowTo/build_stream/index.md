@@ -27,8 +27,10 @@ The parent `.gitlab-ci.yml` routes requests to one of four child pipelines:
 | Cleanup | None | `cleanup` | Remove a selected image group and its associated artifacts. |
 
 The infrastructure deployment described on this page prepares these
-workflows. Cadence is optional and disabled by default; the build-only and
-deploy-only pipelines remain independently available.
+workflows. Cadence is optional. The staged `build_stream_config.yml` enables it
+(`cadence.enabled: true`); set it to `false` before deployment if you do not
+want periodic reconciliation. The build-only and deploy-only pipelines remain
+independently available.
 
 BuildStreaM also provides an **automated cleanup** feature that periodically evaluates image groups based on age-based retention policies and automatically deletes eligible artifacts. This feature is configured in the `retention` group of `build_stream_config.yml` and runs as an in-process scheduler within the BSM API container. See [Cleanup Operations](cleanup_operations.md) for details on both manual and automated cleanup.
 
@@ -86,7 +88,7 @@ If `OMNIA_DATA_PATH` is changed, replace `/opt/omnia` with that value. Use `OMNI
 | `gitlab_min_cpu_cores` | `2` | Minimum GitLab-host CPU count. |
 | `gitlab_puma_workers` | `2` | GitLab Puma worker count. |
 | `gitlab_sidekiq_concurrency` | `10` | GitLab Sidekiq concurrency. |
-| `cadence.enabled` | `false` | Enables the optional periodic RPM reconciliation and unified pipeline. |
+| `cadence.enabled` | `true` in the staged file; `false` when omitted | Enables the optional periodic RPM reconciliation and unified pipeline. |
 | `cadence.interval_days` | `7`; minimum `1` | Delay in days between cadence reconciliation cycles. |
 
 BuildStreaM creates and manages the following encrypted credential inputs during the credential phase:

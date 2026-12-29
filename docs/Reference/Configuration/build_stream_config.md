@@ -35,7 +35,7 @@ The current entry playbook fixes the project directory to `project_default`.
 | `gitlab_min_cpu_cores` | integer | Optional | `2` |
 | `gitlab_puma_workers` | integer | Optional | `2` |
 | `gitlab_sidekiq_concurrency` | integer | Optional | `10` |
-| `cadence.enabled` | boolean | Optional | `false` |
+| `cadence.enabled` | boolean | Optional | `true` in the staged `build_stream_config.yml`; `false` when the key is omitted |
 | `cadence.interval_days` | integer | Optional; minimum `1` (1 day) | `7` (7 days) |
 | `cadence.sync_timeout_seconds` | integer | Optional; minimum `60` | `3600` |
 | `cadence.sync_poll_interval_seconds` | integer | Optional; `1` through `300` | `10` |
@@ -63,6 +63,20 @@ belong in either catalog JSON file. The watcher reloads these settings at the
 start of each cycle. The cadence catalog file name (`cadence_catalog_rhel.json`)
 and the reconciliation playbook (`repo_sync.yml`) are fixed and cannot be
 configured.
+
+!!! warning "Cadence is enabled in the staged configuration"
+
+    The `build_stream_config.yml` file that Omnia stages on the OIM sets
+    `cadence.enabled: true`. When the `enabled` key or the `cadence` mapping is
+    omitted, the built-in value is `false`. A fresh installation that uses the
+    staged file therefore has cadence enabled. The first reconciliation starts
+    after `interval_days` (7 days by default). After a successful reconciliation,
+    BuildStreaM runs the cadence pipeline, which builds and deploys images.
+
+    To prevent periodic reconciliation, builds, and deployments, set
+    `cadence.enabled` to `false` in `build_stream_config.yml` before you deploy
+    BuildStreaM. The watcher applies a change at the start of its next cycle
+    without a service restart.
 
 !!! note
 
@@ -155,7 +169,8 @@ rules still apply. After you change the section, restart
 
 ## Usage example
 
-The following example uses a GitLab that Omnia deploys.
+The following example uses a GitLab that Omnia deploys. It sets
+`cadence.enabled` to `false`; the staged file sets it to `true`.
 
 ```yaml title="File: /opt/omnia/build_stream/input/project_default/build_stream_config.yml"
 enable_build_stream: true

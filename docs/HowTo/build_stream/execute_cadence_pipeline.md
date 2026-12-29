@@ -60,13 +60,15 @@ deploy-only pipelines remain independently available.
 
     The default project is `project_default`.
 
-2. Configure the `cadence` mapping:
+2. Configure the `cadence` mapping. The staged file sets `enabled: true`, so
+   cadence is enabled on a fresh installation. Set `enabled` to `false` to
+   disable cadence:
 
     ```yaml
     cadence:
       # Enable or disable cadence polling for periodic package synchronization
       # Accepted values: true | false
-      # Default: false
+      # Default: false when omitted; the staged file sets true
       enabled: true
 
       # Polling interval for cadence syncs in days
@@ -87,7 +89,7 @@ deploy-only pipelines remain independently available.
 
     | Parameter | Constraint | Default |
     |---|---|---|
-    | `enabled` | Boolean | `false` |
+    | `enabled` | Boolean | `true` in the staged file; `false` when omitted |
     | `interval_days` | Integer greater than or equal to `1` | `7` |
     | `sync_timeout_seconds` | Integer greater than or equal to `60` | `3600` |
     | `sync_poll_interval_seconds` | Integer from `1` through `300` | `10` |
